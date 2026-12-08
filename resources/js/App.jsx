@@ -105,7 +105,7 @@ export default function App() {
             }
             const target = document.getElementById(sectionId);
             if (target) {
-                const top = Math.max(target.getBoundingClientRect().top + window.scrollY - 76, 0);
+                const top = Math.max(target.getBoundingClientRect().top + window.scrollY - 88, 0);
                 window.scrollTo({ top, behavior: 'auto' });
             }
         },
@@ -132,8 +132,8 @@ export default function App() {
                 />
 
                 {/* Spacer atas setinggi header fixed (36px top bar + 72px navbar) agar nol layout shift */}
-                <main className="relative z-10 flex-1 pt-[108px]">
-                    <HeroSection onExploreCatalog={() => handleNavigate('katalog')} />
+                <main className="relative z-10 flex-1 pt-[100px] sm:pt-[108px]">
+                    <HeroSection onExploreCatalog={() => handleNavigate('katalog-pertama')} />
 
                     <TrustHighlightsBar />
 

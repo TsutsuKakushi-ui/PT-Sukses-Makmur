@@ -4,14 +4,14 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import {
     ArrowRight,
-    ArrowUpDown,
-    CheckCircle2,
+    ChevronDown,
     Croissant,
     Eye,
     Layers,
     MessageCircle,
     Package,
     Search,
+    SlidersHorizontal,
     Sparkles,
     Tag,
     X,
@@ -20,6 +20,7 @@ import { buildProductWhatsappUrl } from '../constants/dsm';
 import { usePrefersReducedMotion } from '../hooks/useMotionPreferences';
 
 const DSM_EASE = [0.22, 1, 0.36, 1];
+const INITIAL_VISIBLE_COUNT = 8;
 const FALLBACK_CATEGORIES = ['Kemasan Plastik', 'Kemasan Kertas', 'Bahan Roti', 'Lainnya'];
 const PATTERN_COLS = 5;
 const PATTERN_ROWS = 3;
@@ -174,14 +175,34 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [sort, setSort] = useState('featured');
-    const [onlyAvailable, setOnlyAvailable] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [activeProduct, setActiveProduct] = useState(null);
-    const [productListScrollable, setProductListScrollable] = useState(false);
-    const productListRef = useRef(null);
+    const [modalOrigin, setModalOrigin] = useState({ x: 0, y: 24 });
+    const [searchExpanded, setSearchExpanded] = useState(false);
+    const [searchFocused, setSearchFocused] = useState(false);
+    const [filterOpen, setFilterOpen] = useState(false);
+    const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
+    const searchInputRef = useRef(null);
     const reducedMotion = usePrefersReducedMotion();
     const categoryTabs = ['Semua', ...(meta.categories || FALLBACK_CATEGORIES)];
+    const isSearchOpen = searchExpanded || searchFocused || search.length > 0;
+    const activeFilterCount = sort !== 'featured' ? 1 : 0;
+
+    const openProductDetail = (product, event) => {
+        if (event?.currentTarget && typeof window !== 'undefined') {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const originX = rect.left + rect.width / 2 - window.innerWidth / 2;
+            const originY = rect.top + rect.height / 2 - window.innerHeight / 2;
+            setModalOrigin({
+                x: Math.max(-240, Math.min(240, originX * 0.45)),
+                y: Math.max(-220, Math.min(220, originY * 0.45)),
+            });
+        } else {
+            setModalOrigin({ x: 0, y: 24 });
+        }
+        setActiveProduct(product);
+    };
 
    
     useEffect(() => {
@@ -226,9 +247,6 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                 if (selectedCategory && selectedCategory !== 'Semua') {
                     params.category = selectedCategory;
                 }
-                if (onlyAvailable) {
-                    params.available = 1;
-                }
 
                 const response = await axios.get('/api/products', { params });
                 if (!cancelled && requestId === latestRequest) {
@@ -258,45 +276,30 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
             cancelled = true;
             window.removeEventListener('storage', refreshAfterAdminChange);
         };
-    }, [debouncedSearch, selectedCategory, sort, onlyAvailable]);
+    }, [debouncedSearch, selectedCategory, sort]);
 
     useEffect(() => {
-        const container = productListRef.current;
-        if (!container) {
-            setProductListScrollable(false);
-            return undefined;
-        }
-
-        const updateScrollableState = () => {
-            setProductListScrollable(container.scrollHeight > container.clientHeight + 1);
-        };
-        updateScrollableState();
-
-        const observer = typeof ResizeObserver === 'undefined'
-            ? null
-            : new ResizeObserver(updateScrollableState);
-        observer?.observe(container);
-        if (container.firstElementChild) observer?.observe(container.firstElementChild);
-        window.addEventListener('resize', updateScrollableState);
-
-        return () => {
-            observer?.disconnect();
-            window.removeEventListener('resize', updateScrollableState);
-        };
-    }, [loading, products.length]);
+        setVisibleCount(INITIAL_VISIBLE_COUNT);
+    }, [debouncedSearch, selectedCategory, sort]);
 
     const featuredCount = useMemo(
         () => products.filter((item) => item.is_featured).length,
         [products]
     );
 
+    const visibleProducts = useMemo(
+        () => products.slice(0, visibleCount),
+        [products, visibleCount]
+    );
+    const remainingCount = Math.max(products.length - visibleProducts.length, 0);
+
     return (
         <section
             id="katalog"
-            className="relative py-20 sm:py-24 bg-gradient-to-b from-[#EFF6FF]/65 via-[#F7FAFF]/85 to-[#EFF6FF]/55 border-t border-blue-100/80"
+            className="relative py-12 sm:py-20 lg:py-24 bg-gradient-to-b from-[#EFF6FF]/65 via-[#F7FAFF]/85 to-[#EFF6FF]/55 border-t border-blue-100/80"
         >
             <LayoutGroup id="catalog-product-details">
-            <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
+            <div className="w-full px-3.5 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
                 <div className="max-w-[1440px] mx-auto">
                     {/* Header */}
                     <motion.div
@@ -304,24 +307,24 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, amount: 0.2 }}
                         transition={{ duration: 0.48, ease: DSM_EASE }}
-                        className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10"
+                        className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 mb-6 sm:mb-10"
                     >
                         <div>
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-[#2563EB] text-xs font-semibold mb-3">
+                            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-[#2563EB] text-[11px] sm:text-xs font-semibold mb-2.5 sm:mb-3">
                                 <Tag className="w-3.5 h-3.5" />
                                 <span>Katalog Digital DSM</span>
                             </div>
-                            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#081633]">
+                            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#081633]">
                                 Katalog Produk Distributor
                             </h2>
-                            <p className="mt-2.5 text-slate-600 max-w-2xl text-sm sm:text-base">
+                            <p className="mt-2 text-slate-600 max-w-2xl text-xs sm:text-base leading-relaxed">
                                 Cari kemasan plastik, kemasan kertas, dan bahan roti sesuai kebutuhan usaha Anda.
-                                Gunakan tombol detail pada kartu untuk melihat produk atau konsultasi harga grosir via WhatsApp.
+                                Ketuk kartu produk untuk melihat detail atau konsultasi harga grosir via WhatsApp.
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-600 bg-gradient-to-r from-white/95 to-[#EFF6FF]/90 border border-blue-200/70 rounded-2xl px-4 py-2.5 self-start lg:self-auto shadow-2xs">
-                            <Sparkles className="w-4 h-4 text-[#2563EB] shrink-0" />
+                        <div className="flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm text-slate-600 bg-gradient-to-r from-white/95 to-[#EFF6FF]/90 border border-blue-200/70 rounded-xl sm:rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 self-start lg:self-auto shadow-2xs">
+                            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#2563EB] shrink-0" />
                             <span>
                                 Menampilkan <strong className="text-[#081633]">{products.length}</strong> produk
                                 {featuredCount > 0 ? ` (${featuredCount} unggulan)` : ''}
@@ -329,110 +332,204 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                         </div>
                     </motion.div>
 
-                    {/* Filter & Search Toolbar */}
+                    {/* Filter & Search Toolbar (minimalis: ikon search memanjang saat klik/hover + popover filter rapi) */}
                     <motion.div
                         initial={reducedMotion ? false : { opacity: 0, y: 14 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, amount: 0.2 }}
                         transition={{ duration: 0.46, delay: 0.06, ease: DSM_EASE }}
-                        className="bg-white/85 backdrop-blur-md border border-blue-200/70 rounded-2xl p-4 sm:p-5 mb-8 space-y-4 shadow-[0_16px_38px_-26px_rgba(37,99,235,0.2)]"
+                        className="bg-white/90 backdrop-blur-md border border-blue-200/70 rounded-2xl p-2.5 sm:p-3.5 mb-5 sm:mb-7 shadow-[0_14px_34px_-24px_rgba(37,99,235,0.22)]"
                     >
-                        {/* Category Tabs dengan spring active pill */}
-                        <div className="flex flex-wrap items-center gap-2">
-                            {categoryTabs.map((cat) => {
-                                const isActive = selectedCategory === cat;
-                                const count =
-                                    cat === 'Semua'
-                                        ? meta.published_total || 0
-                                        : meta.category_counts?.[cat] || 0;
-                                return (
-                                    <button
-                                        key={cat}
-                                        type="button"
-                                        onClick={() => onSelectCategory(cat)}
-                                        className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                                            isActive
-                                                ? 'text-white'
-                                                : 'bg-white text-slate-600 border border-blue-100 hover:border-blue-300 hover:text-[#1D4ED8]'
-                                        }`}
-                                    >
-                                        {isActive && (
-                                            <motion.span
-                                                layoutId="dsm-catalog-tab-pill"
-                                                transition={{
-                                                    type: 'spring',
-                                                    stiffness: 380,
-                                                    damping: 32,
-                                                }}
-                                                aria-hidden="true"
-                                                className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] shadow-sm shadow-blue-600/25"
-                                            />
-                                        )}
-                                        <span className="relative z-10">{cat}</span>
-                                        <span
-                                            className={`relative z-10 px-1.5 py-0.5 rounded-md text-[11px] font-bold ${
+                        <div className="flex items-center justify-between gap-2">
+                            {/* Category Tabs (scroll horizontal rapi di mobile) */}
+                            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                                {categoryTabs.map((cat) => {
+                                    const isActive = selectedCategory === cat;
+                                    const count =
+                                        cat === 'Semua'
+                                            ? meta.published_total || 0
+                                            : meta.category_counts?.[cat] || 0;
+                                    return (
+                                        <button
+                                            key={cat}
+                                            type="button"
+                                            onClick={() => onSelectCategory(cat)}
+                                            className={`relative shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                                                 isActive
-                                                    ? 'bg-white/15 text-white'
-                                                    : 'bg-slate-100 text-slate-600'
+                                                    ? 'text-white'
+                                                    : 'bg-slate-50/80 text-slate-600 border border-slate-200/80 hover:border-blue-300 hover:text-[#1D4ED8]'
                                             }`}
                                         >
-                                            {count}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
+                                            {isActive && (
+                                                <motion.span
+                                                    layoutId="dsm-catalog-tab-pill"
+                                                    transition={{
+                                                        type: 'spring',
+                                                        stiffness: 380,
+                                                        damping: 32,
+                                                    }}
+                                                    aria-hidden="true"
+                                                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] shadow-sm shadow-blue-600/25"
+                                                />
+                                            )}
+                                            <span className="relative z-10">{cat}</span>
+                                            <span
+                                                className={`relative z-10 px-1.5 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold ${
+                                                    isActive
+                                                        ? 'bg-white/15 text-white'
+                                                        : 'bg-white text-slate-500'
+                                                }`}
+                                            >
+                                                {count}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
 
-                        {/* Search, Sort & Stock Toggle */}
-                        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3">
-                            <div className="relative">
-                                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                <input
-                                    type="text"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Cari nama produk, ukuran, atau bahan (misal: thinwall, kraft, terigu)..."
-                                    className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-sm text-[#081633] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition"
-                                />
-                                {search && (
+                            {/* Expandable Search Icon & Filter Toggle */}
+                            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                                <div
+                                    onMouseEnter={() => {
+                                        if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) {
+                                            setSearchExpanded(true);
+                                        }
+                                    }}
+                                    onMouseLeave={() => {
+                                        if (!searchFocused && !search) {
+                                            setSearchExpanded(false);
+                                        }
+                                    }}
+                                    className={`relative flex items-center overflow-hidden rounded-xl border transition-[width,border-color,box-shadow,background-color] duration-300 ease-out ${
+                                        isSearchOpen
+                                            ? 'w-[175px] sm:w-64 border-[#2563EB]/60 bg-white shadow-sm ring-2 ring-[#2563EB]/15'
+                                            : 'w-9 sm:w-10 border-slate-200 bg-slate-50/90 hover:border-blue-300 hover:bg-white'
+                                    } h-9 sm:h-10`}
+                                >
                                     <button
                                         type="button"
-                                        onClick={() => setSearch('')}
-                                        aria-label="Hapus pencarian"
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                                        onClick={() => {
+                                            if (isSearchOpen && !search) {
+                                                setSearchExpanded(false);
+                                                searchInputRef.current?.blur();
+                                            } else {
+                                                setSearchExpanded(true);
+                                                setTimeout(() => searchInputRef.current?.focus(), 60);
+                                            }
+                                        }}
+                                        aria-label="Cari produk"
+                                        className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center text-slate-500 hover:text-[#2563EB] cursor-pointer"
                                     >
-                                        <X className="w-4 h-4" />
+                                        <Search className="h-4 w-4" />
                                     </button>
-                                )}
-                            </div>
 
-                            <div className="relative flex items-center">
-                                <ArrowUpDown className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-                                <select
-                                    value={sort}
-                                    onChange={(e) => setSort(e.target.value)}
-                                    aria-label="Urutkan produk"
-                                    className="w-full md:w-52 appearance-none bg-white border border-slate-200 rounded-xl pl-10 pr-8 py-2.5 text-sm font-medium text-[#081633] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] cursor-pointer"
+                                    <input
+                                        ref={searchInputRef}
+                                        type="text"
+                                        value={search}
+                                        onFocus={() => setSearchFocused(true)}
+                                        onBlur={() => {
+                                            setSearchFocused(false);
+                                            if (!search) setSearchExpanded(false);
+                                        }}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Cari produk..."
+                                        tabIndex={isSearchOpen ? 0 : -1}
+                                        className={`h-full min-w-0 flex-1 bg-transparent pr-7 text-xs sm:text-sm text-[#081633] placeholder:text-slate-400 focus:outline-none transition-opacity duration-200 ${
+                                            isSearchOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                                        }`}
+                                    />
+
+                                    {isSearchOpen && (search || searchFocused) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSearch('');
+                                                setSearchExpanded(false);
+                                                searchInputRef.current?.blur();
+                                            }}
+                                            aria-label="Tutup atau hapus pencarian"
+                                            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                                        >
+                                            <X className="h-3.5 w-3.5" />
+                                        </button>
+                                    )}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterOpen((prev) => !prev)}
+                                    aria-expanded={filterOpen}
+                                    aria-label="Filter dan urutkan produk"
+                                    className={`relative inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3.5 text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                                        filterOpen || activeFilterCount > 0
+                                            ? 'border-[#2563EB]/40 bg-blue-50 text-[#1D4ED8]'
+                                            : 'border-slate-200 bg-slate-50/90 text-slate-600 hover:border-blue-300 hover:bg-white'
+                                    }`}
                                 >
-                                    <option value="featured">Urutkan: Unggulan</option>
-                                    <option value="newest">Terbaru</option>
-                                    <option value="name_asc">Nama A - Z</option>
-                                </select>
+                                    <SlidersHorizontal className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                                    <span className="hidden sm:inline">Filter</span>
+                                    {activeFilterCount > 0 && (
+                                        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2563EB] px-1 text-[10px] font-bold text-white">
+                                            {activeFilterCount}
+                                        </span>
+                                    )}
+                                </button>
                             </div>
-
-                            <button
-                                type="button"
-                                onClick={() => setOnlyAvailable((prev) => !prev)}
-                                className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border transition cursor-pointer ${
-                                    onlyAvailable
-                                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                                        : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                                }`}
-                            >
-                                <CheckCircle2 className="w-4 h-4" />
-                                <span>Hanya Stok Tersedia</span>
-                            </button>
                         </div>
+
+                        {/* Collapsible Neat Filter Panel */}
+                        <AnimatePresence initial={false}>
+                            {filterOpen && (
+                                <motion.div
+                                    initial={reducedMotion ? false : { opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: 'auto' }}
+                                    exit={{ opacity: 0, height: 0 }}
+                                    transition={{ duration: 0.22, ease: DSM_EASE }}
+                                    className="overflow-hidden"
+                                >
+                                    <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 mr-1">
+                                                Urutkan:
+                                            </span>
+                                            {[
+                                                { value: 'featured', label: 'Unggulan' },
+                                                { value: 'newest', label: 'Terbaru' },
+                                                { value: 'name_asc', label: 'Nama A-Z' },
+                                            ].map((opt) => (
+                                                <button
+                                                    key={opt.value}
+                                                    type="button"
+                                                    onClick={() => setSort(opt.value)}
+                                                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${
+                                                        sort === opt.value
+                                                            ? 'bg-[#081633] border-[#081633] text-white'
+                                                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                                                    }`}
+                                                >
+                                                    {opt.label}
+                                                </button>
+                                            ))}
+                                        </div>
+
+                                        {(activeFilterCount > 0 || search) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSort('featured');
+                                                    setSearch('');
+                                                    onSelectCategory('Semua');
+                                                }}
+                                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-rose-600 transition cursor-pointer"
+                                            >
+                                                Reset
+                                            </button>
+                                        )}
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </motion.div>
 
                     {/* Content States */}
@@ -447,17 +544,17 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                             initial={reducedMotion ? false : { opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ duration: 0.25 }}
-                            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                            className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5"
                         >
                             {[1, 2, 3, 4].map((skeleton) => (
                                 <div
                                     key={skeleton}
-                                    className="rounded-2xl border border-slate-200/85 bg-white overflow-hidden animate-pulse"
+                                    className="rounded-xl sm:rounded-2xl border border-slate-200/85 bg-white overflow-hidden animate-pulse"
                                 >
-                                    <div className="h-44 sm:h-48 bg-slate-100" />
-                                    <div className="p-4 sm:p-5 space-y-3">
-                                        <div className="h-4 w-3/4 rounded bg-slate-100" />
-                                        <div className="h-10 w-full rounded-xl bg-slate-100" />
+                                    <div className="aspect-square bg-slate-100" />
+                                    <div className="p-2.5 sm:p-4 space-y-2.5">
+                                        <div className="h-3.5 w-3/4 rounded bg-slate-100" />
+                                        <div className="h-8 w-full rounded-lg bg-slate-100" />
                                     </div>
                                 </div>
                             ))}
@@ -480,7 +577,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                 type="button"
                                 onClick={() => {
                                     setSearch('');
-                                    setOnlyAvailable(false);
+                                    setSort('featured');
                                     onSelectCategory('Semua');
                                 }}
                                 className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#081633] text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
@@ -489,94 +586,118 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                             </button>
                         </motion.div>
                     ) : (
-                        <div className="relative">
-                            <div
-                                ref={productListRef}
-                                className="max-h-[min(78dvh,920px)] overflow-y-auto overscroll-contain pb-24 pr-1"
-                                style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(100, 116, 139, 0.45) transparent' }}
+                        <div id="katalog-pertama" className="scroll-mt-24">
+                            <motion.div
+                                layout
+                                className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5"
                             >
-                                <motion.div
-                                    layout
-                                    className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4"
-                                >
-                                    <AnimatePresence mode="popLayout">
-                                        {products.map((product, idx) => {
-                                            const visual = getCategoryVisual(product.category);
-                                            const CategoryIcon = visual.Icon;
+                                <AnimatePresence mode="popLayout">
+                                    {visibleProducts.map((product, idx) => {
+                                        const visual = getCategoryVisual(product.category);
+                                        const CategoryIcon = visual.Icon;
+                                        const imageUrl = getProductImageUrl(product.image);
 
-                                            return (
-                                                <motion.article
-                                                    layout
-                                                    key={product.id}
-                                                    initial={reducedMotion ? false : { opacity: 0, y: 20, scale: 0.98 }}
-                                                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                                                    viewport={{ once: true, amount: 0.12 }}
-                                                    exit={{ opacity: 0, scale: 0.96 }}
-                                                    transition={{
-                                                        duration: 0.45,
-                                                        delay: reducedMotion ? 0 : Math.min((idx % 4) * 0.06, 0.24),
-                                                        ease: DSM_EASE,
-                                                        layout: { duration: 0.35, ease: DSM_EASE },
-                                                    }}
-                                                    className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-xs"
+                                        return (
+                                            <motion.article
+                                                layout
+                                                key={product.id}
+                                                onClick={(event) => openProductDetail(product, event)}
+                                                initial={reducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, scale: 0.96 }}
+                                                transition={{
+                                                    duration: 0.3,
+                                                    delay: reducedMotion ? 0 : Math.min((idx % 4) * 0.04, 0.16),
+                                                    ease: DSM_EASE,
+                                                    layout: { duration: 0.28, ease: DSM_EASE },
+                                                }}
+                                                className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200/85 bg-white shadow-xs transition hover:border-blue-300/80 hover:shadow-md sm:rounded-2xl"
+                                            >
+                                                {/* Header Kartu: Kategori & Nama Produk di atas gambar */}
+                                                <div className="border-b border-slate-100/90 bg-gradient-to-b from-slate-50/75 to-white px-2.5 pt-2.5 pb-2 sm:px-3.5 sm:pt-3 sm:pb-2.5">
+                                                    <span className="inline-block max-w-full truncate rounded-md bg-blue-50/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#2563EB] sm:text-[11px]">
+                                                        {product.category}
+                                                    </span>
+                                                    <h3 className="mt-1 line-clamp-2 min-h-[2.25rem] font-display text-xs font-bold leading-snug text-[#081633] sm:min-h-[2.5rem] sm:text-sm">
+                                                        {product.name}
+                                                    </h3>
+                                                </div>
+
+                                                {/* Gambar Produk */}
+                                                <div
+                                                    className={`relative flex aspect-square w-full items-center justify-center overflow-hidden ${
+                                                        imageUrl
+                                                            ? 'bg-white p-2 sm:p-2.5'
+                                                            : 'bg-gradient-to-br from-[#0B1733] via-[#102042] to-[#0D1A38]'
+                                                    }`}
                                                 >
-                                                    <div className="relative flex h-44 items-center justify-center overflow-hidden border-b border-slate-100 bg-gradient-to-br from-[#0B1733] via-[#102042] to-[#0D1A38] sm:h-48">
-                                                        {getProductImageUrl(product.image) ? (
-                                                            <motion.img
-                                                                layoutId={`catalog-product-image-${product.id}`}
-                                                                transition={{
-                                                                    layout: { type: 'spring', stiffness: 280, damping: 30 },
-                                                                }}
-                                                                src={getProductImageUrl(product.image)}
-                                                                alt={product.name}
-                                                                className="absolute inset-0 h-full w-full object-cover"
-                                                            />
-                                                        ) : (
-                                                            <>
-                                                                <ProductPlaceholderPattern cardIndex={idx} />
-                                                                <div className="relative z-10 flex flex-col items-center gap-2">
-                                                                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-200/80 bg-white/95 shadow-[0_12px_28px_-10px_rgba(8,22,51,0.55)]">
-                                                                        <CategoryIcon className={`w-7 h-7 ${visual.iconColor} opacity-95`} />
-                                                                    </div>
+                                                    {imageUrl ? (
+                                                        <img
+                                                            src={imageUrl}
+                                                            alt={product.name}
+                                                            loading="lazy"
+                                                            className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                                                        />
+                                                    ) : (
+                                                        <>
+                                                            <ProductPlaceholderPattern cardIndex={idx} />
+                                                            <div className="relative z-10 flex flex-col items-center gap-1.5">
+                                                                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200/80 bg-white/95 shadow-[0_10px_24px_-10px_rgba(8,22,51,0.55)] sm:h-14 sm:w-14 sm:rounded-2xl">
+                                                                    <CategoryIcon className={`h-5 w-5 sm:h-7 sm:w-7 ${visual.iconColor} opacity-95`} />
                                                                 </div>
-                                                            </>
-                                                        )}
-                                                    </div>
+                                                            </div>
+                                                        </>
+                                                    )}
+                                                </div>
 
-                                                    <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
-                                                        <h3 className="line-clamp-2 font-display text-[15px] font-bold leading-snug text-[#081633] sm:text-base">
-                                                            {product.name}
-                                                        </h3>
+                                                {/* Footer Tombol Detail */}
+                                                <div className="border-t border-slate-100/90 bg-slate-50/50 p-2 sm:p-3">
+                                                    <button
+                                                        type="button"
+                                                        onClick={(event) => {
+                                                            event.stopPropagation();
+                                                            openProductDetail(product, event);
+                                                        }}
+                                                        aria-label={`Lihat detail ${product.name}`}
+                                                        className="group/detail inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-blue-500/40 bg-gradient-to-r from-[#081633] via-[#123267] to-[#2563EB] px-2.5 py-2 text-left text-[11px] font-bold text-white shadow-[0_6px_14px_-8px_rgba(37,99,235,0.8)] transition duration-200 hover:shadow-[0_10px_20px_-10px_rgba(37,99,235,0.9)] sm:rounded-xl sm:px-3.5 sm:py-2.5 sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+                                                    >
+                                                        <span className="inline-flex items-center gap-1.5 sm:gap-2">
+                                                            <Eye className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                                                            <span>Lihat detail</span>
+                                                        </span>
+                                                        <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover/detail:translate-x-0.5 sm:h-4 sm:w-4" />
+                                                    </button>
+                                                </div>
+                                            </motion.article>
+                                        );
+                                    })}
+                                </AnimatePresence>
+                            </motion.div>
 
-                                                        <button
-                                                            type="button"
-                                                            onClick={(event) => {
-                                                                event.stopPropagation();
-                                                                setActiveProduct(product);
-                                                            }}
-                                                            aria-label={`Lihat detail ${product.name}`}
-                                                            className="group/detail inline-flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-blue-500/40 bg-gradient-to-r from-[#081633] via-[#123267] to-[#2563EB] px-3.5 py-2.5 text-left text-xs font-bold text-white shadow-[0_8px_18px_-10px_rgba(37,99,235,0.8)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-12px_rgba(37,99,235,0.9)] active:translate-y-0 sm:px-4 sm:py-3 sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
-                                                        >
-                                                            <span className="inline-flex items-center gap-2.5">
-                                                                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15">
-                                                                    <Eye className="h-4 w-4" />
-                                                                </span>
-                                                                <span>Lihat detail</span>
-                                                            </span>
-                                                            <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover/detail:translate-x-1" />
-                                                        </button>
-                                                    </div>
-                                                </motion.article>
-                                            );
-                                        })}
-                                    </AnimatePresence>
-                                </motion.div>
-                            </div>
-                            {productListScrollable && (
-                                <div
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-b from-transparent via-[#F4F8FF]/85 to-[#F2F7FF]"
-                                />
+                            {/* Pagination / Expand Controls (tidak menjebak scroll halaman) */}
+                            {(remainingCount > 0 || visibleCount > INITIAL_VISIBLE_COUNT) && (
+                                <div className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center gap-2.5">
+                                    {remainingCount > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setVisibleCount((prev) => prev + INITIAL_VISIBLE_COUNT)}
+                                            className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#1D4ED8] shadow-xs transition hover:border-blue-300 hover:bg-blue-50 cursor-pointer"
+                                        >
+                                            <span>Tampilkan Lebih Banyak ({remainingCount} lagi)</span>
+                                            <ChevronDown className="h-4 w-4" />
+                                        </button>
+                                    )}
+
+                                    {visibleCount > INITIAL_VISIBLE_COUNT && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setVisibleCount(INITIAL_VISIBLE_COUNT)}
+                                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-600 transition hover:bg-slate-50 cursor-pointer"
+                                        >
+                                            <span>Ringkas</span>
+                                        </button>
+                                    )}
+                                </div>
                             )}
                         </div>
                     )}
@@ -607,31 +728,61 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                     role="dialog"
                                     aria-modal="true"
                                     aria-label={`Detail produk ${activeProduct.name}`}
-                                    initial={reducedMotion ? false : { opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{ duration: reducedMotion ? 0.12 : 0.22 }}
+                                    initial={
+                                        reducedMotion
+                                            ? { opacity: 0 }
+                                            : {
+                                                  opacity: 0,
+                                                  x: modalOrigin.x,
+                                                  y: modalOrigin.y,
+                                                  scaleX: 0.78,
+                                                  scaleY: 0.86,
+                                                  borderRadius: '34px',
+                                              }
+                                    }
+                                    animate={
+                                        reducedMotion
+                                            ? { opacity: 1 }
+                                            : {
+                                                  opacity: 1,
+                                                  x: 0,
+                                                  y: 0,
+                                                  scaleX: 1,
+                                                  scaleY: 1,
+                                                  borderRadius: '26px',
+                                              }
+                                    }
+                                    exit={
+                                        reducedMotion
+                                            ? { opacity: 0 }
+                                            : {
+                                                  opacity: 0,
+                                                  x: modalOrigin.x * 0.75,
+                                                  y: modalOrigin.y * 0.75 + 14,
+                                                  scaleX: 0.82,
+                                                  scaleY: 0.88,
+                                                  borderRadius: '32px',
+                                                  transition: { duration: 0.24, ease: [0.4, 0, 0.2, 1] },
+                                              }
+                                    }
+                                    transition={
+                                        reducedMotion
+                                            ? { duration: 0.12 }
+                                            : { duration: 0.38, ease: [0.19, 1, 0.22, 1] }
+                                    }
+                                    style={{ transformOrigin: 'center bottom' }}
                                     onClick={(event) => event.stopPropagation()}
                                     className="grid min-h-0 max-h-[86dvh] w-full min-w-0 max-w-5xl grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-y-auto rounded-[26px] border border-white/80 bg-white shadow-[0_36px_100px_-28px_rgba(2,8,23,0.65)] sm:max-h-[88dvh] sm:grid-cols-[1.05fr_0.95fr] sm:grid-rows-1 sm:overflow-hidden"
                                 >
                                     <motion.div
-                                        initial={reducedMotion ? false : { opacity: 0, x: -14 }}
-                                        animate={{ opacity: 1, x: 0 }}
+                                        initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                                        animate={{ opacity: 1, y: 0 }}
                                         transition={{ duration: reducedMotion ? 0.12 : 0.28, delay: reducedMotion ? 0 : 0.08 }}
                                         className="order-2 flex min-w-0 flex-col overflow-visible overscroll-contain p-5 sm:order-1 sm:min-h-0 sm:overflow-y-auto sm:p-6 lg:p-8"
                                     >
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${visual.pill}`}>
                                                 {activeProduct.category}
-                                            </span>
-                                            <span
-                                                className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-                                                    activeProduct.is_available
-                                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                                        : 'border-slate-200 bg-slate-100 text-slate-600'
-                                                }`}
-                                            >
-                                                {activeProduct.is_available ? 'Stok Tersedia' : 'Stok Sedang Kosong'}
                                             </span>
                                         </div>
 
@@ -667,17 +818,13 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                         </div>
 
                                         {imageUrl ? (
-                                            <motion.img
-                                                layoutId={`catalog-product-image-${activeProduct.id}`}
-                                                transition={{
-                                                    layout: reducedMotion
-                                                        ? { duration: 0.12 }
-                                                        : { type: 'spring', stiffness: 280, damping: 30 },
-                                                }}
-                                                src={imageUrl}
-                                                alt={activeProduct.name}
-                                                className="relative z-10 aspect-[4/3] w-full min-w-0 rounded-2xl border border-white/80 object-cover shadow-[0_28px_60px_-24px_rgba(8,22,51,0.75)]"
-                                            />
+                                            <div className="relative z-10 flex w-full items-center justify-center rounded-2xl border border-white/80 bg-white/95 p-2 sm:p-3 shadow-[0_28px_60px_-24px_rgba(8,22,51,0.75)]">
+                                                <img
+                                                    src={imageUrl}
+                                                    alt={activeProduct.name}
+                                                    className="max-h-[34dvh] sm:max-h-[60dvh] w-auto max-w-full rounded-xl object-contain"
+                                                />
+                                            </div>
                                         ) : (
                                             <div className="relative z-10 flex aspect-[4/3] w-full items-center justify-center rounded-2xl border border-white/70 bg-white/75 shadow-xl backdrop-blur-sm">
                                                 <CategoryIcon className={`h-16 w-16 ${visual.iconColor}`} />

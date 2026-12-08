@@ -85,7 +85,7 @@ export default function TrustHighlightsBar() {
         <section
             ref={sectionRef}
             aria-label="Keunggulan Layanan DSM"
-            className="relative py-5 sm:py-7 px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20"
+            className="relative py-4 sm:py-7 px-3.5 sm:px-6 lg:px-10 xl:px-14 2xl:px-20"
         >
             <motion.div
                 initial={reducedMotion ? false : { opacity: 0, y: 16 }}
@@ -120,7 +120,7 @@ export default function TrustHighlightsBar() {
                     className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#2563EB]/45 to-transparent pointer-events-none"
                 />
 
-                <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-0 p-3 sm:p-4 lg:p-3">
+                <div className="relative grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-3 lg:gap-0 p-2 sm:p-4 lg:p-3">
                     {TRUST_ITEMS.map((item, index) => {
                         const { Icon } = item;
                         const isHovered = hoveredId === item.id;
@@ -141,7 +141,7 @@ export default function TrustHighlightsBar() {
                                 }}
                                 onMouseEnter={() => setHoveredId(item.id)}
                                 onMouseLeave={() => setHoveredId(null)}
-                                className="group relative flex items-center gap-4 px-4 py-3 sm:px-5 sm:py-3.5 lg:px-6 xl:px-8 rounded-2xl"
+                                className="group relative flex items-center gap-2.5 sm:gap-4 px-2.5 py-2.5 sm:px-5 sm:py-3.5 lg:px-6 xl:px-8 rounded-xl sm:rounded-2xl"
                             >
                                 {/* Pemisah vertikal gradasi halus antar item di desktop */}
                                 {index > 0 && (
@@ -180,7 +180,7 @@ export default function TrustHighlightsBar() {
                                             ease: DSM_EASE,
                                         }}
                                         style={{ transformStyle: 'preserve-3d' }}
-                                        className="relative w-12 h-12 rounded-2xl flex items-center justify-center bg-gradient-to-br from-[#EFF6FF] via-[#F8FAFF] to-[#E0EDFF]/80 ring-1 ring-blue-100/90 overflow-hidden"
+                                        className="relative w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center bg-gradient-to-br from-[#EFF6FF] via-[#F8FAFF] to-[#E0EDFF]/80 ring-1 ring-blue-100/90 overflow-hidden"
                                     >
                                         {/* Lapisan gradasi biru aktif saat hover agar transisi warna mulus */}
                                         <span
@@ -200,7 +200,7 @@ export default function TrustHighlightsBar() {
                                             className="relative z-10"
                                         >
                                             <Icon
-                                                className={`w-[20px] h-[20px] stroke-[1.9] transition-colors duration-300 ${
+                                                className={`w-4 h-4 sm:w-[20px] sm:h-[20px] stroke-[1.9] transition-colors duration-300 ${
                                                     isHovered ? 'text-white' : 'text-[#2563EB]'
                                                 }`}
                                             />
@@ -210,10 +210,10 @@ export default function TrustHighlightsBar() {
 
                                 {/* Judul & subjudul dengan hirarki rapi */}
                                 <div className="relative min-w-0 transition-transform duration-300 ease-out group-hover:translate-x-0.5">
-                                    <p className="font-display text-[15px] sm:text-base font-bold text-[#081633] leading-snug tracking-[-0.015em] group-hover:text-[#2563EB] transition-colors duration-200">
+                                    <p className="font-display text-xs sm:text-base font-bold text-[#081633] leading-snug tracking-[-0.015em] group-hover:text-[#2563EB] transition-colors duration-200">
                                         {item.title}
                                     </p>
-                                    <p className="text-xs sm:text-[13.5px] font-medium text-slate-500 mt-0.5 leading-snug tabular-nums">
+                                    <p className="text-[11px] sm:text-[13.5px] font-medium text-slate-500 mt-0.5 leading-snug tabular-nums">
                                         {item.countTarget ? (
                                             <>
                                                 <span className="font-semibold text-[#2563EB]">

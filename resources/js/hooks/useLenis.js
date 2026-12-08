@@ -56,11 +56,11 @@ export function useLenis() {
 
         if (lenisRef.current) {
             lenisRef.current.scrollTo(target, {
-                offset: -76,
-                duration: 1.1,
+                offset: -88,
+                duration: 1.0,
             });
         } else {
-            const top = target.getBoundingClientRect().top + window.scrollY - 76;
+            const top = target.getBoundingClientRect().top + window.scrollY - 88;
             window.scrollTo({ top, behavior: 'smooth' });
         }
     }, []);

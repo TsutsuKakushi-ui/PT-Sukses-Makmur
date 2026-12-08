@@ -106,12 +106,12 @@ export default function Navbar({ activeSection = 'beranda', onNavigate, adminAut
                         }`}
                     >
                         <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 h-full flex items-center justify-center gap-4">
-                            <div className="flex items-center justify-center gap-2 text-[11px] sm:text-xs font-medium tracking-wide">
+                            <div className="flex items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-medium tracking-wide overflow-hidden">
                                 <span
                                     aria-hidden="true"
-                                    className="dsm-live-dot inline-flex rounded-full h-2 w-2 bg-emerald-400 shrink-0"
+                                    className="dsm-live-dot inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 bg-emerald-400 shrink-0"
                                 />
-                                <p className="flex flex-wrap items-center justify-center gap-x-2 text-slate-100">
+                                <p className="flex items-center justify-center gap-x-1.5 sm:gap-x-2 text-slate-100 whitespace-nowrap truncate">
                                     {ANNOUNCEMENT_ITEMS.map((item, index) => (
                                         <span key={item} className="inline-flex items-center gap-2">
                                             {index > 0 && (
@@ -138,8 +138,8 @@ export default function Navbar({ activeSection = 'beranda', onNavigate, adminAut
                     >
                         <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
                             <div
-                                className={`grid grid-cols-2 md:grid-cols-[1fr_auto_1fr] items-center gap-4 transition-transform duration-300 ${
-                                    isScrolled ? 'h-[64px]' : 'h-[72px]'
+                                className={`grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4 transition-transform duration-300 ${
+                                    isScrolled ? 'h-[60px] sm:h-[64px]' : 'h-[64px] sm:h-[72px]'
                                 }`}
                                 style={{ transitionTimingFunction: 'var(--dsm-ease-out)' }}
                             >

@@ -23,7 +23,7 @@ export default function OrderAndFaqSection({ onNavigate }) {
             <section
                 id="cara-pesan"
                 ref={sectionRef}
-                className="relative py-20 sm:py-24 bg-gradient-to-b from-[#EAF2FF]/75 via-[#F3F8FF]/85 to-[#EBF3FF]/70 border-t border-blue-100/90"
+                className="relative py-14 sm:py-20 lg:py-24 bg-gradient-to-b from-[#EAF2FF]/75 via-[#F3F8FF]/85 to-[#EBF3FF]/70 border-t border-blue-100/90"
             >
                 {/* Canvas 3D terjangkar di section sehingga kertas & pin tidak pernah menghilang saat scroll */}
                 {use3D && (
@@ -35,10 +35,10 @@ export default function OrderAndFaqSection({ onNavigate }) {
                     />
                 )}
 
-                <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
+                <div className="relative z-10 w-full px-3.5 sm:px-6 lg:px-10 xl:px-14 2xl:px-20">
                     <div className="max-w-[1440px] mx-auto">
                         {/* Header Proses Pemesanan */}
-                        <div className="text-center max-w-2xl mx-auto mb-14">
+                        <div className="text-center max-w-2xl mx-auto mb-9 sm:mb-14">
                             {use3D ? (
                                 <div
                                     ref={noteAnchorRef}
@@ -100,10 +100,10 @@ export default function OrderAndFaqSection({ onNavigate }) {
                                 viewport={{ once: true, amount: 0.2 }}
                                 transition={{ duration: 0.45, ease: DSM_EASE }}
                             >
-                                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#081633]">
+                                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#081633]">
                                     Cara Pesan di Sukses Makmur
                                 </h2>
-                                <p className="mt-3 text-sm sm:text-base text-slate-600">
+                                <p className="mt-2.5 sm:mt-3 text-xs sm:text-base text-slate-600 leading-relaxed">
                                     Tanpa perlu daftar akun. Seluruh konsultasi stok, negosiasi harga grosir, hingga
                                     pengiriman ditangani langsung oleh tim kami melalui WhatsApp.
                                 </p>
@@ -122,7 +122,7 @@ export default function OrderAndFaqSection({ onNavigate }) {
                                 className="hidden lg:block pointer-events-none absolute top-11 left-12 right-12 h-[2px] bg-gradient-to-r from-[#93C5FD]/40 via-[#2563EB]/45 to-[#93C5FD]/40"
                             />
 
-                            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+                            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6">
                                 {ORDER_STEPS.map((item, idx) => (
                                     <motion.div
                                         key={item.step}
@@ -134,18 +134,18 @@ export default function OrderAndFaqSection({ onNavigate }) {
                                             delay: reducedMotion ? 0 : idx * 0.08,
                                             ease: DSM_EASE,
                                         }}
-                                        className="group relative rounded-2xl bg-white/95 backdrop-blur-xs border border-blue-100/90 p-5 sm:p-6 shadow-[0_14px_30px_-22px_rgba(37,99,235,0.2)] hover:shadow-[0_18px_36px_-20px_rgba(37,99,235,0.26)] hover:border-blue-300 hover:-translate-y-0.5 transition-[box-shadow,border-color,transform] duration-200"
+                                        className="group relative rounded-2xl bg-white/95 backdrop-blur-xs border border-blue-100/90 p-4 sm:p-6 shadow-[0_14px_30px_-22px_rgba(37,99,235,0.2)] hover:shadow-[0_18px_36px_-20px_rgba(37,99,235,0.26)] hover:border-blue-300 hover:-translate-y-0.5 transition-[box-shadow,border-color,transform] duration-200"
                                     >
-                                        <div className="flex items-center justify-between mb-4">
-                                            <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#2563EB] group-hover:from-[#2563EB] group-hover:to-[#1D4ED8] group-hover:text-white font-extrabold text-sm border border-blue-200/80 transition-colors duration-200">
+                                        <div className="flex items-center justify-between mb-3 sm:mb-4">
+                                            <span className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#2563EB] group-hover:from-[#2563EB] group-hover:to-[#1D4ED8] group-hover:text-white font-extrabold text-xs sm:text-sm border border-blue-200/80 transition-colors duration-200">
                                                 {item.step}
                                             </span>
                                             <span className="h-px flex-1 ml-3 bg-gradient-to-r from-blue-200 to-transparent" />
                                         </div>
-                                        <h3 className="text-lg font-bold text-[#081633] group-hover:text-[#1D4ED8] transition-colors">
+                                        <h3 className="text-base sm:text-lg font-bold text-[#081633] group-hover:text-[#1D4ED8] transition-colors">
                                             {item.title}
                                         </h3>
-                                        <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                                        <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
                                             {item.description}
                                         </p>
                                     </motion.div>
@@ -159,7 +159,7 @@ export default function OrderAndFaqSection({ onNavigate }) {
                             whileInView={{ opacity: 1, y: 0 }}
                             viewport={{ once: true, amount: 0.2 }}
                             transition={{ duration: 0.5, ease: DSM_EASE }}
-                            className="relative overflow-hidden mt-12 rounded-3xl bg-gradient-to-br from-[#081633] via-[#0F2A66] to-[#1D4ED8] text-white p-7 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 shadow-xl shadow-blue-900/25 border border-blue-400/20"
+                            className="relative overflow-hidden mt-8 sm:mt-12 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#081633] via-[#0F2A66] to-[#1D4ED8] text-white p-5 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-6 shadow-xl shadow-blue-900/25 border border-blue-400/20"
                         >
                             <div
                                 aria-hidden="true"
@@ -184,10 +184,10 @@ export default function OrderAndFaqSection({ onNavigate }) {
                                     <Clock className="w-4 h-4" />
                                     <span>Respon Cepat &lt; 5 Menit • Harga Distributor Langsung</span>
                                 </div>
-                                <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                                <h3 className="text-xl sm:text-3xl font-extrabold tracking-tight">
                                     Butuh Penawaran Partai Besar atau Suplai Rutin?
                                 </h3>
-                                <p className="text-sm sm:text-base text-slate-300">
+                                <p className="text-xs sm:text-base text-slate-300 leading-relaxed">
                                     Hubungi WhatsApp resmi Sukses Makmur untuk cek stok dan negosiasi harga terbaik.
                                 </p>
                             </div>
@@ -222,8 +222,8 @@ export default function OrderAndFaqSection({ onNavigate }) {
                 transition={{ duration: 0.46, ease: DSM_EASE }}
                 className="bg-gradient-to-b from-[#081633] to-[#050F24] text-slate-300 border-t border-blue-400/15"
             >
-                <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-14">
-                    <div className="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-10">
+                <div className="w-full px-3.5 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-10 sm:py-14">
+                    <div className="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-7 sm:gap-10">
                         <div>
                             <div className="inline-flex flex-col">
                                 <span className="text-2xl font-extrabold tracking-tight text-white">

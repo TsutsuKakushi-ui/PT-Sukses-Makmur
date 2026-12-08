@@ -88,7 +88,7 @@ export default function OrderScene3D({ progressRef, anchorRef, isInView, reduced
         <div
             ref={hostRef}
             aria-hidden="true"
-            className="pointer-events-none absolute -top-52 inset-x-0 h-[520px] z-20"
+            className="pointer-events-none [&_*]:pointer-events-none absolute -top-52 inset-x-0 h-[520px] z-20"
         >
             <Canvas
                 dpr={[1, 1.5]}
@@ -96,6 +96,7 @@ export default function OrderScene3D({ progressRef, anchorRef, isInView, reduced
                 frameloop={isInView ? 'always' : 'demand'}
                 camera={{ position: [0, 0, CAM_Z], fov: CAM_FOV }}
                 gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+                style={{ pointerEvents: 'none' }}
             >
                 <SceneRig
                     progressRef={progressRef}
