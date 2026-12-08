@@ -75,83 +75,87 @@ export default function HeroSection({ onExploreCatalog }) {
                         </h1>
 
                         {/* c. Kertas catatan "Lini Unggulan" dengan animasi tulis & sobek */}
-                        <div className="col-span-2 row-start-2 lg:col-span-1 lg:row-auto">
-                            <LiniUnggulanPaper />
+                        <div className="col-span-2 row-start-2 sm:contents lg:block">
+                            <div className="sm:col-start-1 sm:row-start-2 lg:col-auto lg:row-auto">
+                                <LiniUnggulanPaper />
+                            </div>
 
-                            {/* d. Paragraf deskripsi */}
-                            <motion.p
-                                initial={{ opacity: 0, y: 12 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.44, delay: 0.34, ease: DSM_EASE }}
-                                className="mt-5 text-lg sm:text-xl text-slate-600 max-w-xl leading-relaxed"
-                            >
-                                Distributor kemasan plastik, kertas, dan bahan roti berkualitas food-grade
-                                dengan harga grosir. Siap kirim ke seluruh Indonesia.
-                            </motion.p>
+                            <div className="sm:col-span-2 sm:row-start-3 lg:col-auto lg:row-auto">
+                                {/* d. Paragraf deskripsi */}
+                                <motion.p
+                                    initial={{ opacity: 0, y: 12 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.44, delay: 0.34, ease: DSM_EASE }}
+                                    className="mt-5 text-lg sm:text-xl text-slate-600 max-w-xl leading-relaxed"
+                                >
+                                    Distributor kemasan plastik, kertas, dan bahan roti berkualitas food-grade
+                                    dengan harga grosir. Siap kirim ke seluruh Indonesia.
+                                </motion.p>
 
-                            {/* e. 2 Tombol CTA + Teks kecil */}
-                            <motion.div
-                                initial={{ opacity: 0, y: 12 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.44, delay: 0.42, ease: DSM_EASE }}
-                                className="mt-7"
-                            >
-                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-                                    <button
-                                        type="button"
-                                        onClick={onExploreCatalog}
-                                        className="group relative overflow-hidden dsm-btn-primary inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#1E40AF] text-white font-semibold text-base shadow-lg shadow-blue-600/30 cursor-pointer"
-                                    >
-                                        <span
-                                            aria-hidden="true"
-                                            className="pointer-events-none absolute inset-y-0 -left-full w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent -skew-x-12 group-hover:left-[140%] transition-[left] duration-700 ease-out"
-                                        />
-                                        <span className="relative">Lihat Katalog Produk</span>
-                                        <ArrowRight className="relative dsm-arrow-icon w-4 h-4" />
-                                    </button>
+                                {/* e. 2 Tombol CTA + Teks kecil */}
+                                <motion.div
+                                    initial={{ opacity: 0, y: 12 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.44, delay: 0.42, ease: DSM_EASE }}
+                                    className="mt-7"
+                                >
+                                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                                        <button
+                                            type="button"
+                                            onClick={onExploreCatalog}
+                                            className="group relative overflow-hidden dsm-btn-primary inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#1E40AF] text-white font-semibold text-base shadow-lg shadow-blue-600/30 cursor-pointer"
+                                        >
+                                            <span
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute inset-y-0 -left-full w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent -skew-x-12 group-hover:left-[140%] transition-[left] duration-700 ease-out"
+                                            />
+                                            <span className="relative">Lihat Katalog Produk</span>
+                                            <ArrowRight className="relative dsm-arrow-icon w-4 h-4" />
+                                        </button>
 
-                                    <a
-                                        href={DSM_CONTACT.whatsappUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="dsm-btn-secondary inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white/95 hover:bg-white text-[#081633] font-semibold text-base border border-slate-200/90 shadow-xs"
-                                    >
-                                        <MessageCircle className="w-4 h-4 text-emerald-500 stroke-[2.2]" />
-                                        <span>Konsultasi via WhatsApp</span>
-                                    </a>
+                                        <a
+                                            href={DSM_CONTACT.whatsappUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="dsm-btn-secondary inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white/95 hover:bg-white text-[#081633] font-semibold text-base border border-slate-200/90 shadow-xs"
+                                        >
+                                            <MessageCircle className="w-4 h-4 text-emerald-500 stroke-[2.2]" />
+                                            <span>Konsultasi via WhatsApp</span>
+                                        </a>
+                                    </div>
+
+                                    <p className="mt-2.5 text-sm text-slate-500 font-medium">
+                                        Gratis konsultasi • Tanpa minimum order rumit • Respon &lt; 5 menit (
+                                        {DSM_CONTACT.phoneDisplay})
+                                    </p>
+                                </motion.div>
+
+                                {/* f. 3 Chip Keunggulan */}
+                                <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                                    {HERO_PILLS.map((pill, idx) => (
+                                        <motion.span
+                                            key={pill}
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{
+                                                duration: 0.38,
+                                                delay: 0.5 + idx * 0.05,
+                                                ease: DSM_EASE,
+                                            }}
+                                            className="dsm-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-white/95 to-[#EFF6FF]/90 backdrop-blur-xs border border-blue-200/70 text-sm font-semibold text-[#081633] shadow-2xs"
+                                        >
+                                            <Check className="w-3.5 h-3.5 text-[#2563EB] stroke-[2.5]" />
+                                            <span>{pill}</span>
+                                        </motion.span>
+                                    ))}
                                 </div>
-
-                                <p className="mt-2.5 text-sm text-slate-500 font-medium">
-                                    Gratis konsultasi • Tanpa minimum order rumit • Respon &lt; 5 menit (
-                                    {DSM_CONTACT.phoneDisplay})
-                                </p>
-                            </motion.div>
-
-                            {/* f. 3 Chip Keunggulan */}
-                            <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                                {HERO_PILLS.map((pill, idx) => (
-                                    <motion.span
-                                        key={pill}
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{
-                                            duration: 0.38,
-                                            delay: 0.5 + idx * 0.05,
-                                            ease: DSM_EASE,
-                                        }}
-                                        className="dsm-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-white/95 to-[#EFF6FF]/90 backdrop-blur-xs border border-blue-200/70 text-sm font-semibold text-[#081633] shadow-2xs"
-                                    >
-                                        <Check className="w-3.5 h-3.5 text-[#2563EB] stroke-[2.5]" />
-                                        <span>{pill}</span>
-                                    </motion.span>
-                                ))}
                             </div>
                         </div>
 
                     </div>
 
                     {/* Right Column: Foto Hero digeser lebih rapat ke sisi kanan frame */}
-                    <div className="col-start-2 row-start-1 flex self-center justify-end lg:col-start-2 lg:row-auto lg:translate-x-4 xl:translate-x-8">
+                    <div className="col-start-2 row-start-1 flex self-center justify-end sm:row-span-2 sm:self-start lg:col-start-2 lg:row-auto lg:row-span-1 lg:self-center lg:translate-x-4 xl:translate-x-8">
                         <HeroMediaShowcase imageSrc="/images/hero-dsm-packing.png" />
                     </div>
                 </div>

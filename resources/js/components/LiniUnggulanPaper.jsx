@@ -367,7 +367,7 @@ export default function LiniUnggulanPaper() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.52, delay: 0.38, ease: DSM_EASE }}
-            className="mt-5 inline-flex flex-wrap items-center gap-3.5 sm:gap-4"
+            className="mt-5 inline-flex max-w-full flex-wrap items-center gap-3.5 sm:gap-4"
         >
             {/* Pill label kiri */}
             <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#081633] bg-white/95 backdrop-blur-xs border border-slate-200/80 rounded-full px-3.5 py-1.5 shadow-2xs">

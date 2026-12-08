@@ -112,7 +112,7 @@ export default function HeroMediaShowcase({
     return (
         <div
             ref={stageRef}
-            className="relative w-[calc(100%+12px)] sm:w-full max-w-[640px] lg:max-w-[660px] lg:ml-auto py-2 sm:py-6"
+            className="relative w-[calc(100%+12px)] sm:w-full max-w-[640px] lg:max-w-[660px] lg:ml-auto py-2 sm:py-0 lg:py-6"
         >
             {/* Lingkaran biru lembut di belakang foto: membesar halus (scale 0.9 -> 1) */}
             <motion.div
@@ -158,7 +158,7 @@ export default function HeroMediaShowcase({
                                 muted
                                 loop
                                 playsInline
-                                className="w-full h-auto aspect-[4/3] object-cover block"
+                                className="w-full h-auto aspect-[4/3] sm:aspect-square lg:aspect-[4/3] object-cover block"
                             />
                         </div>
                     ) : (
@@ -179,7 +179,7 @@ export default function HeroMediaShowcase({
                             <img
                                 src={imageSrc}
                                 alt="Staf Distributor Sukses Makmur (DSM) sedang mengemas pesanan kemasan plastik, kemasan kertas, dan bahan roti"
-                                className="w-full h-auto aspect-[4/3] object-cover block select-none contrast-[1.02]"
+                                className="w-full h-auto aspect-[4/3] sm:aspect-square lg:aspect-[4/3] object-cover block select-none contrast-[1.02]"
                                 draggable={false}
                             />
                         </motion.div>
