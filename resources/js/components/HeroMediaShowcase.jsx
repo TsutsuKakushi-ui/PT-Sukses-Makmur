@@ -112,7 +112,7 @@ export default function HeroMediaShowcase({
     return (
         <div
             ref={stageRef}
-            className="relative w-full max-w-[640px] lg:max-w-[660px] lg:ml-auto py-2 sm:py-6"
+            className="relative w-[calc(100%+12px)] sm:w-full max-w-[640px] lg:max-w-[660px] lg:ml-auto py-2 sm:py-6"
         >
             {/* Lingkaran biru lembut di belakang foto: membesar halus (scale 0.9 -> 1) */}
             <motion.div
