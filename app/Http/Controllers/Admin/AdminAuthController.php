@@ -22,7 +22,7 @@ class AdminAuthController extends Controller
         return response()->json([
             'authenticated' => $user?->is_admin === true,
             'email' => $user?->is_admin ? $user->email : null,
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function login(Request $request): JsonResponse

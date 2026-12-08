@@ -212,8 +212,10 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
 
     useEffect(() => {
         let cancelled = false;
+        let latestRequest = 0;
 
         async function fetchProducts() {
+            const requestId = ++latestRequest;
             setLoading(true);
             setError('');
             try {
@@ -229,24 +231,32 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                 }
 
                 const response = await axios.get('/api/products', { params });
-                if (!cancelled) {
+                if (!cancelled && requestId === latestRequest) {
                     setProducts(response.data?.data ?? []);
                     setMeta(response.data?.meta ?? { total: 0, published_total: 0, category_counts: {} });
                 }
             } catch {
-                if (!cancelled) {
+                if (!cancelled && requestId === latestRequest) {
                     setError('Gagal memuat katalog produk dari server. Silakan coba beberapa saat lagi.');
                 }
             } finally {
-                if (!cancelled) {
+                if (!cancelled && requestId === latestRequest) {
                     setLoading(false);
                 }
             }
         }
 
+        const refreshAfterAdminChange = (event) => {
+            if (event.key === 'dsm-products-updated') {
+                fetchProducts();
+            }
+        };
+
         fetchProducts();
+        window.addEventListener('storage', refreshAfterAdminChange);
         return () => {
             cancelled = true;
+            window.removeEventListener('storage', refreshAfterAdminChange);
         };
     }, [debouncedSearch, selectedCategory, sort, onlyAvailable]);
 

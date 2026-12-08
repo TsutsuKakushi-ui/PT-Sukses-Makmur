@@ -78,7 +78,7 @@ class ProductController extends Controller
                 'categories' => Product::CATEGORIES,
                 'category_counts' => $categoryCounts,
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     /**

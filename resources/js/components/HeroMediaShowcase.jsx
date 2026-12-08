@@ -112,7 +112,7 @@ export default function HeroMediaShowcase({
     return (
         <div
             ref={stageRef}
-            className="relative w-full max-w-[640px] lg:max-w-[660px] lg:ml-auto py-4 sm:py-6"
+            className="relative w-full max-w-[640px] lg:max-w-[660px] lg:ml-auto py-2 sm:py-6"
         >
             {/* Lingkaran biru lembut di belakang foto: membesar halus (scale 0.9 -> 1) */}
             <motion.div
@@ -120,13 +120,13 @@ export default function HeroMediaShowcase({
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.72, delay: 0.28, ease: DSM_EASE }}
-                className="pointer-events-none absolute -top-6 right-4 sm:right-6 w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-[#E6F0FE]/75"
+                className="pointer-events-none absolute -top-4 right-2 sm:-top-6 sm:right-6 w-32 h-32 sm:w-80 sm:h-80 rounded-full bg-[#E6F0FE]/75"
             />
 
             <svg
                 aria-hidden="true"
                 viewBox="0 0 180 100"
-                className="pointer-events-none absolute -top-2 right-12 w-36 sm:w-44 text-[#60A5FA]/45"
+                className="pointer-events-none absolute -top-2 right-2 w-24 sm:right-12 sm:w-44 text-[#60A5FA]/45"
             >
                 {[0, 1, 2, 3].map((row) =>
                     Array.from({ length: 8 - row * 2 }).map((_, idx) => {
@@ -187,22 +187,6 @@ export default function HeroMediaShowcase({
                 </div>
             </div>
 
-            <div className="absolute top-8 right-1 z-20 sm:top-12 sm:right-2 lg:right-0">
-                <motion.div
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.55, delay: 0.82, ease: DSM_EASE }}
-                    className="dsm-float-a inline-flex items-center gap-2.5 rounded-2xl border border-blue-100/90 bg-white/95 px-4 py-2.5 shadow-[0_16px_36px_-10px_rgba(8,22,51,0.16)] backdrop-blur-md"
-                >
-                    <span
-                        aria-hidden="true"
-                        className="dsm-live-dot inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500"
-                    />
-                    <span className="whitespace-nowrap text-xs font-semibold text-[#081633] sm:text-sm">
-                        Stok update harian
-                    </span>
-                </motion.div>
-            </div>
         </div>
     );
 }

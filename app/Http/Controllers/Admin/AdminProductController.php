@@ -19,7 +19,7 @@ class AdminProductController extends Controller
             ->get(['id', 'name', 'description', 'category', 'image', 'created_at', 'updated_at'])
             ->map(fn (Product $product): array => $this->present($product));
 
-        return response()->json(['data' => $products]);
+        return response()->json(['data' => $products])->header('Cache-Control', 'no-store, private');
     }
 
     public function store(Request $request): JsonResponse

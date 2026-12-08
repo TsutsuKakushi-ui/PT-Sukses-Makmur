@@ -24,11 +24,11 @@ export default function HeroSection({ onExploreCatalog }) {
                 }}
             />
             <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-20 py-12 sm:py-16 lg:pt-20 lg:pb-0">
-                <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[0.95fr_1.05fr] gap-8 xl:gap-10 items-center">
+                <div className="max-w-[1440px] mx-auto grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-2 xl:grid-cols-[0.95fr_1.05fr] gap-x-2 gap-y-7 sm:gap-x-6 lg:gap-8 xl:gap-10 items-start lg:items-center">
                     {/* Left Column: Urutan stagger total <= 1,4 detik */}
-                    <div>
+                    <div className="contents lg:block">
                         {/* b. Headline bertahap (fade + pergeseran kecil) */}
-                        <h1 className="font-display text-[36px] sm:text-5xl xl:text-[58px] font-extrabold tracking-[-0.03em] text-[#081633] leading-[1.06]">
+                        <h1 className="col-start-1 row-start-1 font-display text-[clamp(17px,4.5vw,48px)] xl:text-[58px] font-extrabold tracking-[-0.03em] text-[#081633] leading-[1.06]">
                             <motion.span
                                 initial={{ opacity: 0, y: 12 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -44,7 +44,7 @@ export default function HeroSection({ onExploreCatalog }) {
                                 className="block mt-1"
                             >
                                 &amp; Bahan Roti{' '}
-                                <span className="relative inline-block whitespace-nowrap">
+                                <span className="relative inline-block">
                                     <motion.span
                                         aria-hidden="true"
                                         initial={{ scaleX: 0 }}
@@ -75,81 +75,83 @@ export default function HeroSection({ onExploreCatalog }) {
                         </h1>
 
                         {/* c. Kertas catatan "Lini Unggulan" dengan animasi tulis & sobek */}
-                        <LiniUnggulanPaper />
+                        <div className="col-span-2 row-start-2 lg:col-span-1 lg:row-auto">
+                            <LiniUnggulanPaper />
 
-                        {/* d. Paragraf deskripsi */}
-                        <motion.p
-                            initial={{ opacity: 0, y: 12 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.44, delay: 0.34, ease: DSM_EASE }}
-                            className="mt-5 text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed"
-                        >
-                            Distributor kemasan plastik, kertas, dan bahan roti berkualitas food-grade
-                            dengan harga grosir. Siap kirim ke seluruh Indonesia.
-                        </motion.p>
+                            {/* d. Paragraf deskripsi */}
+                            <motion.p
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.44, delay: 0.34, ease: DSM_EASE }}
+                                className="mt-5 text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed"
+                            >
+                                Distributor kemasan plastik, kertas, dan bahan roti berkualitas food-grade
+                                dengan harga grosir. Siap kirim ke seluruh Indonesia.
+                            </motion.p>
 
-                        {/* e. 2 Tombol CTA + Teks kecil */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 12 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.44, delay: 0.42, ease: DSM_EASE }}
-                            className="mt-7"
-                        >
-                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-                                <button
-                                    type="button"
-                                    onClick={onExploreCatalog}
-                                    className="group relative overflow-hidden dsm-btn-primary inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#1E40AF] text-white font-semibold text-sm sm:text-base shadow-lg shadow-blue-600/30 cursor-pointer"
-                                >
-                                    <span
-                                        aria-hidden="true"
-                                        className="pointer-events-none absolute inset-y-0 -left-full w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent -skew-x-12 group-hover:left-[140%] transition-[left] duration-700 ease-out"
-                                    />
-                                    <span className="relative">Lihat Katalog Produk</span>
-                                    <ArrowRight className="relative dsm-arrow-icon w-4 h-4" />
-                                </button>
+                            {/* e. 2 Tombol CTA + Teks kecil */}
+                            <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.44, delay: 0.42, ease: DSM_EASE }}
+                                className="mt-7"
+                            >
+                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                                    <button
+                                        type="button"
+                                        onClick={onExploreCatalog}
+                                        className="group relative overflow-hidden dsm-btn-primary inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#1E40AF] text-white font-semibold text-sm sm:text-base shadow-lg shadow-blue-600/30 cursor-pointer"
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            className="pointer-events-none absolute inset-y-0 -left-full w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent -skew-x-12 group-hover:left-[140%] transition-[left] duration-700 ease-out"
+                                        />
+                                        <span className="relative">Lihat Katalog Produk</span>
+                                        <ArrowRight className="relative dsm-arrow-icon w-4 h-4" />
+                                    </button>
 
-                                <a
-                                    href={DSM_CONTACT.whatsappUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="dsm-btn-secondary inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white/95 hover:bg-white text-[#081633] font-semibold text-sm sm:text-base border border-slate-200/90 shadow-xs"
-                                >
-                                    <MessageCircle className="w-4 h-4 text-emerald-500 stroke-[2.2]" />
-                                    <span>Konsultasi via WhatsApp</span>
-                                </a>
+                                    <a
+                                        href={DSM_CONTACT.whatsappUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="dsm-btn-secondary inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white/95 hover:bg-white text-[#081633] font-semibold text-sm sm:text-base border border-slate-200/90 shadow-xs"
+                                    >
+                                        <MessageCircle className="w-4 h-4 text-emerald-500 stroke-[2.2]" />
+                                        <span>Konsultasi via WhatsApp</span>
+                                    </a>
+                                </div>
+
+                                <p className="mt-2.5 text-xs text-slate-500 font-medium">
+                                    Gratis konsultasi • Tanpa minimum order rumit • Respon &lt; 5 menit (
+                                    {DSM_CONTACT.phoneDisplay})
+                                </p>
+                            </motion.div>
+
+                            {/* f. 3 Chip Keunggulan */}
+                            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                                {HERO_PILLS.map((pill, idx) => (
+                                    <motion.span
+                                        key={pill}
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{
+                                            duration: 0.38,
+                                            delay: 0.5 + idx * 0.05,
+                                            ease: DSM_EASE,
+                                        }}
+                                        className="dsm-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-white/95 to-[#EFF6FF]/90 backdrop-blur-xs border border-blue-200/70 text-xs font-semibold text-[#081633] shadow-2xs"
+                                    >
+                                        <Check className="w-3.5 h-3.5 text-[#2563EB] stroke-[2.5]" />
+                                        <span>{pill}</span>
+                                    </motion.span>
+                                ))}
                             </div>
-
-                            <p className="mt-2.5 text-xs text-slate-500 font-medium">
-                                Gratis konsultasi • Tanpa minimum order rumit • Respon &lt; 5 menit (
-                                {DSM_CONTACT.phoneDisplay})
-                            </p>
-                        </motion.div>
-
-                        {/* f. 3 Chip Keunggulan */}
-                        <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                            {HERO_PILLS.map((pill, idx) => (
-                                <motion.span
-                                    key={pill}
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{
-                                        duration: 0.38,
-                                        delay: 0.5 + idx * 0.05,
-                                        ease: DSM_EASE,
-                                    }}
-                                    className="dsm-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-white/95 to-[#EFF6FF]/90 backdrop-blur-xs border border-blue-200/70 text-xs font-semibold text-[#081633] shadow-2xs"
-                                >
-                                    <Check className="w-3.5 h-3.5 text-[#2563EB] stroke-[2.5]" />
-                                    <span>{pill}</span>
-                                </motion.span>
-                            ))}
                         </div>
 
                     </div>
 
                     {/* Right Column: Foto Hero digeser lebih rapat ke sisi kanan frame */}
-                    <div className="flex justify-center lg:justify-end lg:translate-x-4 xl:translate-x-8">
+                    <div className="col-start-2 row-start-1 flex self-center justify-center lg:col-start-2 lg:row-auto lg:justify-end lg:translate-x-4 xl:translate-x-8">
                         <HeroMediaShowcase imageSrc="/images/hero-dsm-packing.png" />
                     </div>
                 </div>

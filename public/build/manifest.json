@@ -10,8 +10,8 @@
       "_vendor-motion-DHM9k6Hb.js"
     ]
   },
-  "_x-DnPB1KyC.js": {
-    "file": "assets/x-DnPB1KyC.js",
+  "_x-Cj5-UJZm.js": {
+    "file": "assets/x-Cj5-UJZm.js",
     "name": "x",
     "imports": [
       "_vendor-motion-DHM9k6Hb.js",
@@ -19,7 +19,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-Nopj5pLF.css",
+    "file": "assets/app-Cs7yHT3a.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -28,24 +28,24 @@
     ]
   },
   "resources/js/admin.jsx": {
-    "file": "assets/admin-Ck1hFfPs.js",
+    "file": "assets/admin-cH6HWrH2.js",
     "name": "admin",
     "src": "resources/js/admin.jsx",
     "isEntry": true,
     "imports": [
       "_vendor-motion-DHM9k6Hb.js",
-      "_x-DnPB1KyC.js",
+      "_x-Cj5-UJZm.js",
       "_vendor-react-BIT1FRyr.js"
     ]
   },
   "resources/js/main.jsx": {
-    "file": "assets/main-DPAdmMcJ.js",
+    "file": "assets/main-BKL0EGAU.js",
     "name": "main",
     "src": "resources/js/main.jsx",
     "isEntry": true,
     "imports": [
       "_vendor-motion-DHM9k6Hb.js",
-      "_x-DnPB1KyC.js",
+      "_x-Cj5-UJZm.js",
       "_vendor-react-BIT1FRyr.js"
     ]
   }
