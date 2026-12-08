@@ -1,0 +1,277 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.jsx';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-dsm-navy: #081633;
+    --color-dsm-blue: #2563EB;
+}
+
+/* ==========================================================================
+   DSM Motion Tokens — satu tempat untuk menyetel durasi & easing
+   ========================================================================== */
+:root {
+    --dsm-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --dsm-dur-fast: 180ms;
+    --dsm-dur-hover: 220ms;
+    --dsm-dur-accordion: 300ms;
+    --dsm-dur-enter: 620ms;
+    --dsm-dur-slow: 760ms;
+    --dsm-float-distance: 6px;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    html::-webkit-scrollbar {
+        display: none;
+    }
+
+    body {
+        background-color: #fafcff;
+        color: #081633;
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    h1,
+    h2,
+    h3,
+    .font-display {
+        font-family: var(--font-display);
+    }
+}
+
+/* Reveal helper berbasis IntersectionObserver (sekali masuk, GPU transform + opacity) */
+.dsm-reveal {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition:
+        opacity var(--dsm-dur-enter) var(--dsm-ease-out),
+        transform var(--dsm-dur-enter) var(--dsm-ease-out);
+    will-change: opacity, transform;
+}
+
+.dsm-reveal.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
+/* Underline nav hover: muncul dari kiri ke kanan hanya di perangkat pointer halus */
+.dsm-nav-link {
+    position: relative;
+}
+
+.dsm-nav-link::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: -1px;
+    height: 2.5px;
+    border-radius: 9999px;
+    background-color: #2563eb;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--dsm-dur-hover) var(--dsm-ease-out);
+    pointer-events: none;
+}
+
+.dsm-nav-link.is-active::after {
+    transform: scaleX(1);
+}
+
+/* Transisi tinggi halus 300ms untuk accordion FAQ */
+.dsm-accordion-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+        grid-template-rows var(--dsm-dur-accordion) var(--dsm-ease-out),
+        opacity var(--dsm-dur-accordion) var(--dsm-ease-out);
+}
+
+.dsm-accordion-content.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.dsm-accordion-inner {
+    overflow: hidden;
+}
+
+/* Animasi float pelan (5–6 detik) hanya untuk dua kartu melayang di hero */
+@keyframes dsm-gentle-float {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0);
+    }
+    50% {
+        transform: translate3d(0, -6px, 0);
+    }
+}
+
+@keyframes dsm-live-pulse {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.45;
+        transform: scale(0.92);
+    }
+}
+
+.dsm-float-a {
+    animation: dsm-gentle-float 5.4s ease-in-out infinite;
+}
+
+.dsm-float-b {
+    animation: dsm-gentle-float 6s ease-in-out 1.4s infinite;
+}
+
+.dsm-live-dot {
+    animation: dsm-live-pulse 2.4s ease-in-out infinite;
+}
+
+/* Interaksi hover hanya aktif di desktop/mouse (pointer: fine) */
+@media (hover: hover) and (pointer: fine) {
+    .dsm-nav-link:hover::after {
+        transform: scaleX(1);
+    }
+
+    .dsm-btn-primary {
+        transition:
+            transform var(--dsm-dur-fast) var(--dsm-ease-out),
+            box-shadow var(--dsm-dur-fast) var(--dsm-ease-out),
+            background-color var(--dsm-dur-fast) ease;
+    }
+
+    .dsm-btn-primary:hover {
+        transform: translate3d(0, -2px, 0);
+        box-shadow: 0 14px 28px -8px rgba(37, 99, 235, 0.42);
+    }
+
+    .dsm-btn-primary:hover .dsm-arrow-icon {
+        transform: translate3d(4px, 0, 0);
+    }
+
+    .dsm-btn-secondary {
+        transition:
+            transform var(--dsm-dur-fast) var(--dsm-ease-out),
+            box-shadow var(--dsm-dur-fast) var(--dsm-ease-out),
+            border-color var(--dsm-dur-fast) ease;
+    }
+
+    .dsm-btn-secondary:hover {
+        transform: translate3d(0, -2px, 0);
+        border-color: #93c5fd;
+        box-shadow: 0 10px 24px -10px rgba(8, 22, 51, 0.16);
+    }
+
+    .dsm-chip {
+        transition:
+            transform var(--dsm-dur-fast) var(--dsm-ease-out),
+            border-color var(--dsm-dur-fast) ease;
+    }
+
+    .dsm-chip:hover {
+        transform: translate3d(0, -2px, 0);
+        border-color: #93c5fd;
+    }
+}
+
+.dsm-arrow-icon {
+    transition: transform var(--dsm-dur-fast) var(--dsm-ease-out);
+}
+
+.dsm-btn-primary:active,
+.dsm-btn-secondary:active {
+    transform: scale(0.98);
+}
+
+/* Gelombang cahaya biru diagonal kiri-bawah -> kanan-atas pada pattern placeholder kartu produk */
+@keyframes dsm-pattern-blue-sweep {
+    0%,
+    7%,
+    30%,
+    100% {
+        color: rgba(148, 163, 184, 0.28);
+        opacity: 0.72;
+        filter: none;
+        transform: scale(1) rotate(var(--dsm-icon-rot, 0deg));
+    }
+    15% {
+        color: #93c5fd;
+        opacity: 1;
+        filter: drop-shadow(0 0 5px rgba(147, 197, 253, 0.95))
+            drop-shadow(0 0 14px rgba(37, 99, 235, 0.85));
+        transform: scale(1.12) rotate(var(--dsm-icon-rot, 0deg));
+    }
+}
+
+@keyframes dsm-pattern-halo-sweep {
+    0%,
+    7%,
+    30%,
+    100% {
+        opacity: 0;
+        transform: scale(0.55);
+    }
+    15% {
+        opacity: 0.9;
+        transform: scale(1.25);
+    }
+}
+
+.dsm-pattern-icon {
+    color: rgba(148, 163, 184, 0.28);
+    opacity: 0.72;
+    animation: dsm-pattern-blue-sweep var(--dsm-pattern-dur, 5.6s) ease-in-out infinite;
+    will-change: transform, opacity, filter;
+}
+
+.dsm-pattern-halo {
+    background: radial-gradient(
+        circle,
+        rgba(96, 165, 250, 0.45) 0%,
+        rgba(37, 99, 235, 0.22) 45%,
+        transparent 72%
+    );
+    opacity: 0;
+    animation: dsm-pattern-halo-sweep var(--dsm-pattern-dur, 5.6s) ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+/* Hormati preferensi aksesibilitas pengguna */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .dsm-reveal {
+        opacity: 1;
+        transform: none;
+    }
+}
