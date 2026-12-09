@@ -155,6 +155,85 @@ class AdminCatalogTest extends TestCase
         $this->assertContains('Lainnya', Product::CATEGORIES);
     }
 
+    public function test_product_analysis_recognizes_regional_terms_and_typo_variants(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->postJson('/dsm-admin/products/analyze', [
+            'name' => 'Glepung Cakra',
+        ])->assertOk()
+            ->assertJsonPath('data.category', 'Bahan Roti')
+            ->assertJsonPath('data.product_group', 'Tepung & Bahan Kering')
+            ->assertJsonPath('data.normalized_term', 'tepung')
+            ->assertJsonPath('data.detected_language', 'jv');
+
+        $this->postJson('/dsm-admin/products/analyze', [
+            'name' => 'Tepunng Terigu',
+        ])->assertOk()
+            ->assertJsonPath('data.category', 'Bahan Roti')
+            ->assertJsonPath('data.product_group', 'Tepung & Bahan Kering');
+    }
+
+    public function test_normalized_term_uses_product_name_instead_of_description(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->postJson('/dsm-admin/products/analyze', [
+            'name' => 'Sample Item 42',
+            'description' => 'Tepung terigu dan margarin untuk membuat roti.',
+        ])->assertOk()
+            ->assertJsonPath('data.category', 'Bahan Roti')
+            ->assertJsonPath('data.normalized_term', 'sample 42');
+    }
+
+    public function test_product_name_takes_precedence_over_description_for_category_detection(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->postJson('/dsm-admin/products/analyze', [
+            'name' => 'Styrofoam Food Box',
+            'description' => 'Wadah untuk bubur burger, roti, tepung, dan margarin.',
+        ])->assertOk()
+            ->assertJsonPath('data.category', 'Kemasan Plastik')
+            ->assertJsonPath('data.product_group', 'Wadah & Thinwall')
+            ->assertJsonPath('data.normalized_term', 'wadah makanan styrofoam');
+    }
+
+    public function test_admin_can_preserve_a_manual_product_category_and_group(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->postJson('/dsm-admin/products', [
+            'name' => 'Glepung Cakra',
+            'category' => 'Kemasan Plastik',
+            'product_group' => 'Kantong Plastik',
+            'manual_override' => true,
+        ])->assertCreated()
+            ->assertJsonPath('data.category', 'Kemasan Plastik')
+            ->assertJsonPath('data.product_group', 'Kantong Plastik')
+            ->assertJsonPath('data.manual_override', true);
+    }
+
+    public function test_admin_can_teach_a_new_term_by_correcting_its_indonesian_meaning(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->postJson('/dsm-admin/products', [
+            'name' => 'Glepungx Cakra',
+            'normalized_term' => 'tepung terigu',
+            'category' => 'Bahan Roti',
+            'product_group' => 'Tepung & Bahan Kering',
+            'manual_override' => true,
+            'learn_terms' => true,
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('product_lexicons', [
+            'term' => 'glepungx',
+            'indonesian_meaning' => 'tepung terigu',
+            'category' => 'Bahan Roti',
+        ]);
+    }
+
     public function test_admin_can_request_a_password_reset_link(): void
     {
         Notification::fake();

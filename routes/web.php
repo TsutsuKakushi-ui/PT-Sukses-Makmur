@@ -27,6 +27,7 @@ Route::prefix('dsm-admin')->group(function (): void {
         ))->name('admin.preview');
 
         Route::get('/products', [AdminProductController::class, 'index']);
+        Route::post('/products/analyze', [AdminProductController::class, 'analyze']);
         Route::post('/products', [AdminProductController::class, 'store']);
         Route::put('/products/{product}', [AdminProductController::class, 'update']);
         Route::delete('/products/{product}', [AdminProductController::class, 'destroy']);

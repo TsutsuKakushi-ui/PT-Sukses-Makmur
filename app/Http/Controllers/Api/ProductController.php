@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Support\MultilingualLexicon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,18 +19,35 @@ class ProductController extends Controller
 
         if ($search = trim((string) $request->query('search', ''))) {
             $operator = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $query->where(function ($subQuery) use ($search, $operator): void {
-                $pattern = '%'.$search.'%';
-                $subQuery
-                    ->where('name', $operator, $pattern)
-                    ->orWhere('description', $operator, $pattern)
-                    ->orWhere('category', $operator, $pattern);
+            $searchTerms = array_slice(MultilingualLexicon::expandSearchTerms($search), 0, 40);
+            $query->where(function ($subQuery) use ($searchTerms, $operator): void {
+                foreach ($searchTerms as $term) {
+                    if (strlen($term) < 2) {
+                        continue;
+                    }
+
+                    $pattern = '%'.$term.'%';
+                    $subQuery->orWhere(function ($termQuery) use ($pattern, $operator): void {
+                        $termQuery
+                            ->where('name', $operator, $pattern)
+                            ->orWhere('description', $operator, $pattern)
+                            ->orWhere('category', $operator, $pattern)
+                            ->orWhere('normalized_term', $operator, $pattern)
+                            ->orWhere('product_group', $operator, $pattern)
+                            ->orWhere('search_text', $operator, $pattern);
+                    });
+                }
             });
         }
 
         $category = trim((string) $request->query('category', ''));
         if ($category !== '' && strtolower($category) !== 'semua') {
             $query->where('category', $category);
+        }
+
+        $productGroup = trim((string) $request->query('product_group', ''));
+        if ($productGroup !== '' && strtolower($productGroup) !== 'semua') {
+            $query->where('product_group', $productGroup);
         }
 
         if ($request->boolean('featured')) {
@@ -53,6 +71,10 @@ class ProductController extends Controller
                 'name',
                 'description',
                 'category',
+                'normalized_term',
+                'detected_language',
+                'product_group',
+                'search_keywords',
                 'image',
                 'unit',
                 'min_order',
@@ -70,6 +92,13 @@ class ProductController extends Controller
             ->groupBy('category')
             ->pluck('total', 'category');
 
+        $groupCounts = Product::query()
+            ->published()
+            ->whereNotNull('product_group')
+            ->selectRaw('product_group, COUNT(*) as total')
+            ->groupBy('product_group')
+            ->pluck('total', 'product_group');
+
         return response()->json([
             'data' => $products,
             'meta' => [
@@ -77,6 +106,8 @@ class ProductController extends Controller
                 'published_total' => Product::query()->published()->count(),
                 'categories' => Product::CATEGORIES,
                 'category_counts' => $categoryCounts,
+                'groups' => Product::GROUPS,
+                'group_counts' => $groupCounts,
             ],
         ])->header('Cache-Control', 'no-store, private');
     }
@@ -100,6 +131,10 @@ class ProductController extends Controller
                 'name',
                 'description',
                 'category',
+                'normalized_term',
+                'detected_language',
+                'product_group',
+                'search_keywords',
                 'image',
                 'unit',
                 'min_order',

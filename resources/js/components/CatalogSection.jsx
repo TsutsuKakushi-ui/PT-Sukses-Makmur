@@ -175,6 +175,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [sort, setSort] = useState('featured');
+    const [selectedGroup, setSelectedGroup] = useState('Semua');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [activeProduct, setActiveProduct] = useState(null);
@@ -187,7 +188,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
     const reducedMotion = usePrefersReducedMotion();
     const categoryTabs = ['Semua', ...(meta.categories || FALLBACK_CATEGORIES)];
     const isSearchOpen = searchExpanded || searchFocused || search.length > 0;
-    const activeFilterCount = sort !== 'featured' ? 1 : 0;
+    const activeFilterCount = (sort !== 'featured' ? 1 : 0) + (selectedGroup !== 'Semua' ? 1 : 0);
 
     const openProductDetail = (product, event) => {
         if (event?.currentTarget && typeof window !== 'undefined') {
@@ -247,6 +248,9 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                 if (selectedCategory && selectedCategory !== 'Semua') {
                     params.category = selectedCategory;
                 }
+                if (selectedGroup && selectedGroup !== 'Semua') {
+                    params.product_group = selectedGroup;
+                }
 
                 const response = await axios.get('/api/products', { params });
                 if (!cancelled && requestId === latestRequest) {
@@ -276,11 +280,11 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
             cancelled = true;
             window.removeEventListener('storage', refreshAfterAdminChange);
         };
-    }, [debouncedSearch, selectedCategory, sort]);
+    }, [debouncedSearch, selectedCategory, selectedGroup, sort]);
 
     useEffect(() => {
         setVisibleCount(INITIAL_VISIBLE_COUNT);
-    }, [debouncedSearch, selectedCategory, sort]);
+    }, [debouncedSearch, selectedCategory, selectedGroup, sort]);
 
     const featuredCount = useMemo(
         () => products.filter((item) => item.is_featured).length,
@@ -489,6 +493,21 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                     className="overflow-hidden"
                                 >
                                     <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+                                        <div className="flex flex-wrap items-center gap-2.5">
+                                            <label className="flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-slate-500">
+                                                Kelompok:
+                                                <select
+                                                    value={selectedGroup}
+                                                    onChange={(event) => setSelectedGroup(event.target.value)}
+                                                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-blue-400"
+                                                >
+                                                    <option value="Semua">Semua kelompok</option>
+                                                    {(meta.groups || []).map((group) => (
+                                                        <option key={group} value={group}>{group}</option>
+                                                    ))}
+                                                </select>
+                                            </label>
+                                        </div>
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <span className="text-[11px] sm:text-xs font-semibold text-slate-500 mr-1">
                                                 Urutkan:
@@ -519,6 +538,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                                 onClick={() => {
                                                     setSort('featured');
                                                     setSearch('');
+                                                    setSelectedGroup('Semua');
                                                     onSelectCategory('Semua');
                                                 }}
                                                 className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-rose-600 transition cursor-pointer"
@@ -578,6 +598,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                 onClick={() => {
                                     setSearch('');
                                     setSort('featured');
+                                    setSelectedGroup('Semua');
                                     onSelectCategory('Semua');
                                 }}
                                 className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#081633] text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
@@ -784,6 +805,11 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                             <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${visual.pill}`}>
                                                 {activeProduct.category}
                                             </span>
+                                            {activeProduct.product_group && (
+                                                <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
+                                                    {activeProduct.product_group}
+                                                </span>
+                                            )}
                                         </div>
 
                                         <h3 className="mt-5 font-display text-2xl font-extrabold leading-tight text-[#081633] sm:text-3xl">
@@ -793,6 +819,11 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                         {activeProduct.description && (
                                             <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base">
                                                 {activeProduct.description}
+                                            </p>
+                                        )}
+                                        {activeProduct.normalized_term && activeProduct.normalized_term.toLocaleLowerCase('id') !== activeProduct.name.toLocaleLowerCase('id') && (
+                                            <p className="mt-2 text-xs text-slate-500">
+                                                Nama baku: <span className="font-semibold text-slate-700">{activeProduct.normalized_term}</span>
                                             </p>
                                         )}
 

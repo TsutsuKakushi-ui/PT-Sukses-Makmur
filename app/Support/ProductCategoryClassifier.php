@@ -6,9 +6,9 @@ use Illuminate\Support\Str;
 
 class ProductCategoryClassifier
 {
-    public static function classify(string $name): string
+    public static function classify(string $name, string $description = ''): string
     {
-        $name = Str::lower(Str::ascii($name));
+        $name = Str::lower(Str::ascii($name.' '.$description));
 
         if (preg_match('/\b(kertas|paper|kraft|ivory|dus|box|bowl)\b/', $name)) {
             return 'Kemasan Kertas';
@@ -18,7 +18,7 @@ class ProductCategoryClassifier
             return 'Bahan Roti';
         }
 
-        if (preg_match('/\b(plastik|plastic|thinwall|polypropylene|pp|pe|hdpe|ldpe|cup)\b/', $name)) {
+        if (preg_match('/\b(plastik|plastic|styrofoam|sterofoam|thinwall|polypropylene|pp|pe|hdpe|ldpe|cup)\b/', $name)) {
             return 'Kemasan Plastik';
         }
 

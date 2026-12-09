@@ -4,7 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
-use App\Support\ProductCategoryClassifier;
+use App\Support\MultilingualLexicon;
+use App\Support\ProductIntelligenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,25 +17,76 @@ class AdminProductController extends Controller
     {
         $products = Product::query()
             ->orderByDesc('created_at')
-            ->get(['id', 'name', 'description', 'category', 'image', 'created_at', 'updated_at'])
+            ->get([
+                'id',
+                'name',
+                'description',
+                'category',
+                'normalized_term',
+                'detected_language',
+                'product_group',
+                'search_keywords',
+                'manual_override',
+                'image',
+                'created_at',
+                'updated_at',
+            ])
             ->map(fn (Product $product): array => $this->present($product));
 
         return response()->json(['data' => $products])->header('Cache-Control', 'no-store, private');
     }
 
-    public function store(Request $request): JsonResponse
+    public function analyze(Request $request, ProductIntelligenceService $intelligence): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'product_id' => ['nullable', 'integer', 'exists:products,id'],
         ]);
+
+        $uploadedImage = $request->file('image');
+        $existingProduct = isset($validated['product_id'])
+            ? Product::query()->findOrFail((int) $validated['product_id'])
+            : null;
+        $image = $uploadedImage ?: $existingProduct?->image;
+        $analysis = $intelligence->analyze(
+            $validated['name'],
+            $validated['description'] ?? null,
+            $image,
+            $uploadedImage?->getClientOriginalName(),
+            isset($validated['product_id']) ? (int) $validated['product_id'] : null
+        );
+
+        return response()->json(['data' => $analysis]);
+    }
+
+    public function store(Request $request, ProductIntelligenceService $intelligence): JsonResponse
+    {
+        $validated = $this->validateProduct($request);
+        $image = $request->file('image');
+        $analysis = $intelligence->analyze(
+            $validated['name'],
+            $validated['description'] ?? null,
+            $image,
+            $image?->getClientOriginalName()
+        );
+        $manualOverride = $request->boolean('manual_override');
+        $category = $manualOverride ? ($validated['category'] ?? $analysis['category']) : $analysis['category'];
+        $group = $manualOverride ? ($validated['product_group'] ?? $analysis['product_group']) : $analysis['product_group'];
 
         $product = new Product([
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'slug' => Product::generateUniqueSlug($validated['name']),
-            'category' => ProductCategoryClassifier::classify($validated['name']),
+            'category' => $category,
+            'normalized_term' => $validated['normalized_term'] ?? $analysis['normalized_term'],
+            'detected_language' => $analysis['detected_language'],
+            'product_group' => $group,
+            'search_keywords' => $analysis['search_keywords'],
+            'search_text' => $this->buildSearchText($validated, $analysis, $category, $group),
+            'ai_metadata' => $analysis['ai_metadata'],
+            'manual_override' => $manualOverride,
             'price' => null,
             'discount_price' => null,
             'unit' => 'pack',
@@ -49,17 +101,31 @@ class AdminProductController extends Controller
         }
 
         $product->save();
+        if ($request->boolean('learn_terms')) {
+            MultilingualLexicon::learnFromCorrection(
+                $product->name,
+                $product->category,
+                $product->product_group,
+                $product->normalized_term,
+                $product->detected_language ?: 'custom'
+            );
+        }
 
         return response()->json(['data' => $this->present($product)], 201);
     }
 
-    public function update(Request $request, Product $product): JsonResponse
+    public function update(Request $request, ProductIntelligenceService $intelligence, Product $product): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ]);
+        $validated = $this->validateProduct($request);
+        $image = $request->file('image');
+        $analysisImage = $image ?: $product->image;
+        $analysis = $intelligence->analyze(
+            $validated['name'],
+            $validated['description'] ?? null,
+            $analysisImage,
+            $image?->getClientOriginalName(),
+            $product->id
+        );
 
         $oldImage = $product->image;
         $product->name = $validated['name'];
@@ -67,7 +133,23 @@ class AdminProductController extends Controller
             $product->description = $validated['description'];
         }
         $product->slug = Product::generateUniqueSlug($validated['name'], $product->id);
-        $product->category = ProductCategoryClassifier::classify($validated['name']);
+        $manualOverride = $request->has('manual_override')
+            ? $request->boolean('manual_override')
+            : $product->manual_override;
+        $category = $manualOverride
+            ? ($validated['category'] ?? $product->category)
+            : $analysis['category'];
+        $group = $manualOverride
+            ? ($validated['product_group'] ?? $product->product_group ?? $analysis['product_group'])
+            : $analysis['product_group'];
+        $product->category = $category;
+        $product->normalized_term = $validated['normalized_term'] ?? $analysis['normalized_term'];
+        $product->detected_language = $analysis['detected_language'];
+        $product->product_group = $group;
+        $product->search_keywords = $analysis['search_keywords'];
+        $product->search_text = $this->buildSearchText($validated, $analysis, $category, $group);
+        $product->ai_metadata = $analysis['ai_metadata'];
+        $product->manual_override = $manualOverride;
 
         if ($request->hasFile('image')) {
             $product->image = $this->storeImage($request);
@@ -79,7 +161,47 @@ class AdminProductController extends Controller
             $this->deleteImage($oldImage);
         }
 
+        if ($request->boolean('learn_terms')) {
+            MultilingualLexicon::learnFromCorrection(
+                $product->name,
+                $product->category,
+                $product->product_group,
+                $product->normalized_term,
+                $product->detected_language ?: 'custom'
+            );
+        }
+
         return response()->json(['data' => $this->present($product)]);
+    }
+
+    private function validateProduct(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'category' => ['nullable', 'string', 'in:'.implode(',', Product::CATEGORIES)],
+            'product_group' => ['nullable', 'string', 'max:100'],
+            'normalized_term' => ['nullable', 'string', 'max:255'],
+            'manual_override' => ['sometimes', 'boolean'],
+            'learn_terms' => ['sometimes', 'boolean'],
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>  $analysis
+     */
+    private function buildSearchText(array $validated, array $analysis, string $category, string $group): string
+    {
+        return MultilingualLexicon::normalizeText(implode(' ', array_filter([
+            $validated['name'],
+            $validated['description'] ?? '',
+            $validated['normalized_term'] ?? $analysis['normalized_term'],
+            $category,
+            $group,
+            ...$analysis['search_keywords'],
+        ])));
     }
 
     public function destroy(Product $product): JsonResponse
@@ -128,6 +250,11 @@ class AdminProductController extends Controller
             'name' => $product->name,
             'description' => $product->description,
             'category' => $product->category,
+            'normalized_term' => $product->normalized_term,
+            'detected_language' => $product->detected_language,
+            'product_group' => $product->product_group,
+            'search_keywords' => $product->search_keywords ?? [],
+            'manual_override' => $product->manual_override,
             'image' => $product->image,
             'image_url' => $imageUrl,
             'created_at' => $product->created_at,

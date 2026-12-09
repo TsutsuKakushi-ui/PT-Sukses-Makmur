@@ -172,4 +172,17 @@ Kalau email uji masuk, email reset password juga akan masuk ke inbox yang sama. 
 - Landing page hanya bisa dibuka dari tombol **Buka landing page** di navbar admin. Link tersebut memakai signed URL sementara (30 menit), jadi tidak bisa diakses langsung tanpa login.
 - Saat admin sedang melihat landing page, navbar publik otomatis menampilkan menu **Admin Panel** untuk kembali ke dashboard.
 
+### Klasifikasi dan pencarian produk
+
+Panel produk menyediakan tombol **Analisis otomatis** untuk mengusulkan nama baku, kategori, kelompok produk, dan kata kunci dari nama/deskripsi, kamus istilah lokal, nama file gambar, serta petunjuk visual sederhana. Analisis gambar saat ini berjalan lokal (warna dan kemiripan gambar); sistem **belum memakai AI Vision/OCR atau menerjemahkan teks yang terlihat pada foto**. Periksa hasil dan koreksi kategori/kelompok secara manual bila perlu. Koreksi manual disimpan agar klasifikasi ulang tidak menimpanya; jika arti nama baku diedit, istilah baru bisa dipelajari oleh kamus.
+
+Setelah migrasi, isi intelijen produk yang sudah ada dengan:
+
+```bash
+php artisan dsm:analyze-products --dry-run
+php artisan dsm:analyze-products
+```
+
+Produk dengan koreksi manual akan dilewati. Gunakan `--force` hanya jika memang ingin menghitung ulang dan menghapus penanda koreksi manual.
+
 Catatan keamanan: jangan commit `.env`, gunakan password admin yang kuat, dan di produksi set `APP_DEBUG=false`, `APP_ENV=production`, serta `APP_URL` sesuai domain/IP VPS agar link reset password mengarah ke alamat yang benar.

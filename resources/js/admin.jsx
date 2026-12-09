@@ -39,6 +39,12 @@ import {
 
 const ease = [0.22, 1, 0.36, 1];
 const modalSpring = { type: 'spring', stiffness: 340, damping: 30, mass: 0.8 };
+const PRODUCT_CATEGORIES = ['Kemasan Plastik', 'Kemasan Kertas', 'Bahan Roti', 'Lainnya'];
+const PRODUCT_GROUPS = [
+    'Wadah & Thinwall', 'Kantong Plastik', 'Gelas Cup & Sedotan', 'Plastik Kemasan & Pouch',
+    'Dus & Kotak Kertas', 'Kemasan & Alas Kertas', 'Tepung & Bahan Kering', 'Margarin & Mentega',
+    'Cokelat & Topping', 'Gula & Pemanis', 'Ragi & Pengembang', 'Bahan Tambahan Roti', 'Lainnya',
+];
 
 
 function getErrorMessage(error, fallback) {
@@ -1074,6 +1080,16 @@ function ImageEditorModal({ file, initialSettings, onClose, onApply }) {
 function ProductEditor({ product, onClose, onSave, busy, error }) {
     const [name, setName] = useState(product?.name || '');
     const [description, setDescription] = useState(product?.description || '');
+    const [category, setCategory] = useState(product?.category || '');
+    const [productGroup, setProductGroup] = useState(product?.product_group || '');
+    const [normalizedTerm, setNormalizedTerm] = useState(product?.normalized_term || '');
+    const [detectedLanguage, setDetectedLanguage] = useState(product?.detected_language || '');
+    const [manualOverride, setManualOverride] = useState(Boolean(product?.manual_override));
+    const [learnTerms, setLearnTerms] = useState(false);
+    const [analysis, setAnalysis] = useState(null);
+    const [analysisBusy, setAnalysisBusy] = useState(false);
+    const [analysisError, setAnalysisError] = useState('');
+    const [showAnalysisFields, setShowAnalysisFields] = useState(false);
     const [selectedImage, setSelectedImage] = useState(null);
     const [editedImage, setEditedImage] = useState(null);
     const [imageSettings, setImageSettings] = useState(null);
@@ -1142,10 +1158,42 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
         const formData = new FormData();
         formData.append('name', name);
         formData.append('description', description);
+        formData.append('category', category);
+        formData.append('product_group', productGroup);
+        formData.append('normalized_term', normalizedTerm);
+        formData.append('manual_override', manualOverride ? '1' : '0');
+        formData.append('learn_terms', learnTerms ? '1' : '0');
         if (selectedImage && editedImage) {
             formData.append('image', editedImage);
         }
         onSave(formData, product);
+    };
+
+    const analyzeProduct = async () => {
+        setShowAnalysisFields(true);
+        setAnalysisBusy(true);
+        setAnalysisError('');
+        try {
+            const formData = new FormData();
+            formData.append('name', name);
+            formData.append('description', description);
+            if (product?.id) formData.append('product_id', String(product.id));
+            if (selectedImage && editedImage) formData.append('image', editedImage);
+
+            const response = await axios.post('/dsm-admin/products/analyze', formData);
+            const result = response.data.data;
+            setAnalysis(result);
+            setCategory(result.category || '');
+            setProductGroup(result.product_group || '');
+            setNormalizedTerm(result.normalized_term || '');
+            setDetectedLanguage(result.detected_language || '');
+            setManualOverride(false);
+            setLearnTerms(false);
+        } catch (requestError) {
+            setAnalysisError(getErrorMessage(requestError, 'Analisis produk gagal. Coba kembali.'));
+        } finally {
+            setAnalysisBusy(false);
+        }
     };
 
     const handleImageSelection = (event) => {
@@ -1211,6 +1259,7 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
                                 maxLength={255}
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
+                                disabled={analysisBusy}
                                 placeholder="Contoh: Lunch Box Kraft ..."
                                 className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                             />
@@ -1223,6 +1272,7 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
                                 onChange={(event) => setDescription(event.target.value)}
                                 maxLength={2000}
                                 rows={4}
+                                disabled={analysisBusy}
                                 placeholder="Contoh: Ukuran, bahan, isi per kemasan, atau kegunaan produk."
                                 className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                             />
@@ -1259,6 +1309,7 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
                                 <button
                                     type="button"
                                     onClick={() => galleryInputRef.current?.click()}
+                                    disabled={analysisBusy}
                                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                                 >
                                     <ImagePlus className="h-4 w-4" />
@@ -1267,6 +1318,7 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
                                 <button
                                     type="button"
                                     onClick={() => cameraInputRef.current?.click()}
+                                    disabled={analysisBusy}
                                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 sm:hidden"
                                 >
                                     <Camera className="h-4 w-4" />
@@ -1276,7 +1328,7 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
                                     <button
                                         type="button"
                                         onClick={() => setShowImageEditor(true)}
-                                        disabled={imageEditing}
+                                        disabled={imageEditing || analysisBusy}
                                         className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
                                     >
                                         <Crop className="h-4 w-4" />
@@ -1309,10 +1361,98 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
                             )}
                         </div>
 
-                        <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-3 text-xs leading-5 text-blue-900">
-                            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                            Kategori produk ditentukan otomatis dari nama dan dapat dipakai untuk filter katalog.
+                        <div className="flex justify-start">
+                            <button
+                                type="button"
+                                onClick={analyzeProduct}
+                                disabled={analysisBusy || imageEditing || !name.trim()}
+                                aria-expanded={showAnalysisFields}
+                                aria-controls="product-analysis-fields"
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#081633] px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {analysisBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                                {analysisBusy ? 'Mendeteksi kategori...' : analysis ? 'Deteksi ulang otomatis' : 'Deteksi kategori otomatis'}
+                            </button>
                         </div>
+
+                        <AnimatePresence initial={false}>
+                            {showAnalysisFields && (
+                                <motion.div
+                                    id="product-analysis-fields"
+                                    initial={reduceMotion ? false : { opacity: 0, height: 0, y: -8 }}
+                                    animate={{ opacity: 1, height: 'auto', y: 0 }}
+                                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -8 }}
+                                    transition={{ duration: reduceMotion ? 0.12 : 0.28, ease }}
+                                    className="overflow-hidden"
+                                >
+                                    <div className="space-y-5">
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            <label className="block">
+                                                <span className="mb-2 block text-sm font-semibold text-slate-700">Kategori</span>
+                                                <select
+                                                    value={category}
+                                                    disabled={analysisBusy}
+                                                    onChange={(event) => {
+                                                        const value = event.target.value;
+                                                        setCategory(value);
+                                                        setManualOverride(Boolean(value) || Boolean(productGroup));
+                                                    }}
+                                                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-wait disabled:bg-slate-50"
+                                                >
+                                                    <option value="">Pilih otomatis</option>
+                                                    {PRODUCT_CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
+                                                </select>
+                                            </label>
+                                            <label className="block">
+                                                <span className="mb-2 block text-sm font-semibold text-slate-700">Kelompok produk</span>
+                                                <select
+                                                    value={productGroup}
+                                                    disabled={analysisBusy}
+                                                    onChange={(event) => {
+                                                        const value = event.target.value;
+                                                        setProductGroup(value);
+                                                        setManualOverride(Boolean(value) || Boolean(category));
+                                                    }}
+                                                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-wait disabled:bg-slate-50"
+                                                >
+                                                    <option value="">Pilih otomatis</option>
+                                                    {PRODUCT_GROUPS.map((item) => <option key={item} value={item}>{item}</option>)}
+                                                </select>
+                                            </label>
+                                        </div>
+
+                                        <label className="block">
+                                            <span className="mb-2 block text-sm font-semibold text-slate-700">Nama baku / arti Bahasa Indonesia</span>
+                                            <input
+                                                maxLength={255}
+                                                value={normalizedTerm}
+                                                disabled={analysisBusy}
+                                                onChange={(event) => {
+                                                    setNormalizedTerm(event.target.value);
+                                                    setLearnTerms(true);
+                                                }}
+                                                placeholder="Terisi dari deteksi; bisa dikoreksi"
+                                                className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-wait disabled:bg-slate-50"
+                                            />
+                                            <span className="mt-1 block text-xs text-slate-500">
+                                                Koreksi nama baku akan menjadi bahan belajar kamus untuk produk berikutnya.
+                                            </span>
+                                            {detectedLanguage && (
+                                                <span className="mt-1 block text-xs text-slate-500">Bahasa/istilah terdeteksi: {detectedLanguage}</span>
+                                            )}
+                                        </label>
+
+                                        {analysis && (
+                                            <p className="text-xs text-blue-800">
+                                                Tingkat kecocokan: {Math.round((analysis.confidence || 0) * 100)}%
+                                                {analysis.matched_terms?.length ? ` · Istilah dikenali: ${analysis.matched_terms.join(', ')}` : ''}
+                                            </p>
+                                        )}
+                                        {analysisError && <p role="alert" className="text-xs font-medium text-rose-600">{analysisError}</p>}
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
 
                         {error && (
                             <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
@@ -1334,7 +1474,7 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
                             </button>
                             <button
                                 type="submit"
-                                disabled={busy || imageEditing || Boolean(imageError) || (selectedImage && !editedImage) || !name.trim()}
+                                disabled={busy || analysisBusy || imageEditing || Boolean(imageError) || (selectedImage && !editedImage) || !name.trim()}
                                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#081633] px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {busy || imageEditing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}

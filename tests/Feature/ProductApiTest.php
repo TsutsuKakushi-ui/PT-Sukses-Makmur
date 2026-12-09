@@ -58,6 +58,39 @@ class ProductApiTest extends TestCase
         }
     }
 
+    public function test_public_catalog_searches_regional_synonyms_and_filters_product_groups(): void
+    {
+        Product::query()->create([
+            'name' => 'Glepung Cakra',
+            'category' => 'Bahan Roti',
+            'normalized_term' => 'tepung terigu',
+            'detected_language' => 'jv',
+            'product_group' => 'Tepung & Bahan Kering',
+            'search_keywords' => ['glepung', 'tepung', 'terigu', 'flour'],
+            'search_text' => 'glepung cakra tepung terigu bahan roti tepung bahan kering flour',
+            'ai_metadata' => ['source' => 'local_lexicon'],
+            'price' => null,
+            'unit' => 'sak',
+            'min_order' => 1,
+        ]);
+
+        $this->getJson('/api/products?search=tepung')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Glepung Cakra']);
+
+        $this->getJson('/api/products?search=Tepunng')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Glepung Cakra']);
+
+        $this->getJson('/api/products?search=Glepung')
+            ->assertOk()
+            ->assertJsonFragment(['normalized_term' => 'tepung terigu']);
+
+        $this->getJson('/api/products?product_group='.urlencode('Tepung & Bahan Kering'))
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Glepung Cakra']);
+    }
+
     public function test_product_detail_does_not_expose_pricing_fields(): void
     {
         $this->seed(ProductSeeder::class);
