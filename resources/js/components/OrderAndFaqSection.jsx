@@ -111,13 +111,9 @@ export default function OrderAndFaqSection({ onNavigate }) {
                             </motion.div>
                         </div>
 
-                        <div className="mx-auto mb-5 flex max-w-6xl items-center justify-between gap-3 px-1">
+                        <div className="mx-auto mb-5 max-w-6xl px-1">
                             <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#2563EB] sm:text-xs">
                                 Jalur Pesanan
-                            </span>
-                            <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/75 px-3 py-1.5 text-[10px] font-semibold text-slate-500 sm:text-xs">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                4 langkah, dibantu tim DSM
                             </span>
                         </div>
 
