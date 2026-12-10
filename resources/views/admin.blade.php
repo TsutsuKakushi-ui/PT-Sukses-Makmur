@@ -6,6 +6,10 @@
         <meta name="csrf-token" content="{{ csrf_token() }}" />
         <meta name="robots" content="noindex, nofollow, noarchive" />
         <title>Admin Katalog — DSM</title>
+        <link rel="icon" href="{{ asset('favicon.svg') }}?v=20261210" type="image/svg+xml" />
+        <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=20261210" />
+        <link rel="icon" href="{{ asset('favicon-32.png') }}?v=20261210" type="image/png" sizes="32x32" />
+        <link rel="apple-touch-icon" href="{{ asset('favicon-180.png') }}?v=20261210" />
 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

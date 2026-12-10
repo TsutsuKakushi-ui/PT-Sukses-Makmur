@@ -5,6 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <title>{{ config('app.name', 'Laravel') }}</title>
+        <link rel="icon" href="{{ asset('favicon.svg') }}?v=20261210" type="image/svg+xml">
+        <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=20261210">
+        <link rel="icon" href="{{ asset('favicon-32.png') }}?v=20261210" type="image/png" sizes="32x32">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">

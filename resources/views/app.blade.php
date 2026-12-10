@@ -5,6 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="dsm-admin-authenticated" content="{{ ($adminAuthenticated ?? false) ? '1' : '0' }}" />
         <title>DSM — Distributor Sukses Makmur | Kemasan Plastik, Kertas & Bahan Roti</title>
+        <link rel="icon" href="{{ asset('favicon.svg') }}?v=20261210" type="image/svg+xml" />
+        <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=20261210" />
+        <link rel="icon" href="{{ asset('favicon-32.png') }}?v=20261210" type="image/png" sizes="32x32" />
+        <link rel="apple-touch-icon" href="{{ asset('favicon-180.png') }}?v=20261210" />
         <meta
             name="description"
             content="Distributor Sukses Makmur (DSM) — Pusat grosir dan distributor kemasan plastik, kemasan kertas, dan bahan roti dengan harga distributor dan MOQ fleksibel."

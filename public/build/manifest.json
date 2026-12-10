@@ -19,7 +19,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-Dkcd6Wdw.css",
+    "file": "assets/app-CaMfvWOi.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -28,7 +28,7 @@
     ]
   },
   "resources/js/admin.jsx": {
-    "file": "assets/admin-C83zl1-J.js",
+    "file": "assets/admin-Bc3piuLM.js",
     "name": "admin",
     "src": "resources/js/admin.jsx",
     "isEntry": true,
