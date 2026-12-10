@@ -9,9 +9,9 @@ use Illuminate\Console\Command;
 
 class AnalyzeProducts extends Command
 {
-    protected $signature = 'dsm:analyze-products {--force : Re-analyze products with manual category overrides} {--dry-run : Analyze without saving changes}';
+    protected $signature = 'dsm:analyze-products {--force : Re-analyze products with manual category overrides} {--dry-run : Analyze without saving changes} {--ai : Gunakan AI untuk produk yang ragu (memakai kuota provider)}';
 
-    protected $description = 'Analyze product names, descriptions, and images using the local product lexicon';
+    protected $description = 'Analyze product names, descriptions, and images using the local lexicon and optional AI fallback';
 
     public function handle(ProductIntelligenceService $intelligence): int
     {
@@ -31,7 +31,8 @@ class AnalyzeProducts extends Command
                     $product->description,
                     $product->image,
                     $product->image ? basename($product->image) : null,
-                    $product->id
+                    $product->id,
+                    (bool) $this->option('ai')
                 );
 
                 if (! $this->option('dry-run')) {

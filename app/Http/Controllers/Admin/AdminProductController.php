@@ -26,6 +26,7 @@ class AdminProductController extends Controller
                 'detected_language',
                 'product_group',
                 'search_keywords',
+                'ai_metadata',
                 'manual_override',
                 'image',
                 'created_at',
@@ -218,6 +219,7 @@ class AdminProductController extends Controller
 
     private function present(Product $product): array
     {
+        $meta = is_array($product->ai_metadata) ? $product->ai_metadata : [];
         $imageUrl = $product->image;
         $publicDisk = Storage::disk('public');
 
@@ -255,6 +257,13 @@ class AdminProductController extends Controller
             'product_group' => $product->product_group,
             'search_keywords' => $product->search_keywords ?? [],
             'manual_override' => $product->manual_override,
+            'analysis_source' => $meta['source'] ?? null,
+            'confidence' => $meta['confidence'] ?? null,
+            'needs_review' => (bool) ($meta['needs_review'] ?? false),
+            'ai_provider' => $meta['ai_provider'] ?? null,
+            'ai_confidence' => $meta['ai_confidence'] ?? null,
+            'ai_reason' => $meta['ai_reason'] ?? null,
+            'ai_cached' => (bool) ($meta['ai_cached'] ?? false),
             'image' => $product->image,
             'image_url' => $imageUrl,
             'created_at' => $product->created_at,

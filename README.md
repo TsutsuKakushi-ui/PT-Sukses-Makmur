@@ -174,7 +174,7 @@ Kalau email uji masuk, email reset password juga akan masuk ke inbox yang sama. 
 
 ### Klasifikasi dan pencarian produk
 
-Panel produk menyediakan tombol **Analisis otomatis** untuk mengusulkan nama baku, kategori, kelompok produk, dan kata kunci dari nama/deskripsi, kamus istilah lokal, nama file gambar, serta petunjuk visual sederhana. Analisis gambar saat ini berjalan lokal (warna dan kemiripan gambar); sistem **belum memakai AI Vision/OCR atau menerjemahkan teks yang terlihat pada foto**. Periksa hasil dan koreksi kategori/kelompok secara manual bila perlu. Koreksi manual disimpan agar klasifikasi ulang tidak menimpanya; jika arti nama baku diedit, istilah baru bisa dipelajari oleh kamus.
+Panel produk menyediakan tombol **Analisis otomatis** untuk mengusulkan nama baku, kategori, kelompok produk, dan kata kunci dari nama/deskripsi, kamus istilah lokal, nama file gambar, serta petunjuk visual sederhana. Analisis teks memakai kamus lokal terlebih dahulu; jika hasilnya ragu atau ada konflik (misalnya kata isi bercampur kata kemasan, negasi, atau material yang bertentangan), sistem bisa meminta pendapat kedua dari AI gratis. Analisis gambar masih berjalan lokal (warna dan kemiripan gambar); sistem **belum memakai AI Vision/OCR atau menerjemahkan teks yang terlihat pada foto**. Periksa hasil dan koreksi kategori/kelompok secara manual bila perlu. Koreksi manual disimpan agar klasifikasi ulang tidak menimpanya; jika arti nama baku diedit, istilah baru bisa dipelajari oleh kamus.
 
 Setelah migrasi, isi intelijen produk yang sudah ada dengan:
 
@@ -184,5 +184,48 @@ php artisan dsm:analyze-products
 ```
 
 Produk dengan koreksi manual akan dilewati. Gunakan `--force` hanya jika memang ingin menghitung ulang dan menghapus penanda koreksi manual.
+
+### AI kategori gratis (opsional)
+
+AI dipakai hanya sebagai pendapat kedua. Jika semua provider gagal atau kuota habis, analisis tetap memakai hasil lokal dan **tidak menampilkan error** ke admin.
+
+Untuk bentuk wadah umum yang tidak menyebut material (misalnya "Kotak Makan", "Cup Kopi", "Nasi Box"), AI memakai konvensi katalog dan menulis asumsi material di alasan. Hasilnya tetap bisa dikoreksi manual. Bentuk yang benar-benar ambigu tetap diarahkan ke `Lainnya` atau ditandai perlu review.
+
+Isi `.env`:
+
+```env
+AI_CATEGORY_ENABLED=true
+GEMINI_API_KEYS=key-pertama,key-kedua
+# atau satu key per baris di file (dibaca ulang setiap request):
+# GEMINI_KEYS_FILE=storage/app/ai/gemini-keys.txt
+```
+
+Key yang kena `429`/kuota akan di-cooldown otomatis, lalu sistem pindah ke key berikutnya dan provider berikutnya:
+
+```env
+AI_PROVIDER_ORDER=gemini,groq,openrouter,ollama
+```
+
+Groq, OpenRouter, dan Ollama bersifat opsional. Ollama bisa dipakai tanpa API key jika sudah berjalan di server:
+
+```env
+OLLAMA_ENABLED=true
+OLLAMA_MODELS=qwen2.5:3b-instruct
+```
+
+Perintah bantuan:
+
+```bash
+# Lihat status key, cooldown, dan model.
+php artisan ai:keys
+
+# Reset cooldown setelah key diperbaiki/diganti.
+php artisan ai:keys --reset
+
+# Analisis ulang produk dengan AI untuk kasus yang ragu (memakai kuota).
+php artisan dsm:analyze-products --ai
+```
+
+Catatan penting: sistem **tidak membuat API key baru secara otomatis** (itu melanggar ToS Google). Yang bisa dilakukan otomatis adalah rotasi ke key yang sudah terdaftar, cooldown saat kuota habis, dan pembacaan ulang file key tanpa restart. Tambahkan key baru ke `.env`/file key jika ingin memperbesar kuota.
 
 Catatan keamanan: jangan commit `.env`, gunakan password admin yang kuat, dan di produksi set `APP_DEBUG=false`, `APP_ENV=production`, serta `APP_URL` sesuai domain/IP VPS agar link reset password mengarah ke alamat yang benar.

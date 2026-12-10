@@ -1443,10 +1443,18 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
                                         </label>
 
                                         {analysis && (
-                                            <p className="text-xs text-blue-800">
-                                                Tingkat kecocokan: {Math.round((analysis.confidence || 0) * 100)}%
-                                                {analysis.matched_terms?.length ? ` · Istilah dikenali: ${analysis.matched_terms.join(', ')}` : ''}
-                                            </p>
+                                            <>
+                                                <p className="text-xs text-blue-800">
+                                                    Tingkat kecocokan: {Math.round((analysis.confidence || 0) * 100)}%
+                                                    {analysis.matched_terms?.length ? ` · Istilah dikenali: ${analysis.matched_terms.join(', ')}` : ''}
+                                                </p>
+                                                {(analysis.needs_review || analysis.ai_reason) && (
+                                                    <p className="mt-1 text-xs text-amber-700">
+                                                        {analysis.needs_review ? 'Perlu dicek manual.' : ''}
+                                                        {analysis.ai_reason ? ` AI (${analysis.ai_provider || '?'}): ${analysis.ai_reason}` : ''}
+                                                    </p>
+                                                )}
+                                            </>
                                         )}
                                         {analysisError && <p role="alert" className="text-xs font-medium text-rose-600">{analysisError}</p>}
                                     </div>

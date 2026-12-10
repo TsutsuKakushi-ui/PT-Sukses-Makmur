@@ -31,6 +31,49 @@ class Product extends Model
         'Lainnya',
     ];
 
+    /**
+     * Group yang valid untuk setiap kategori. Dipakai untuk menjaga agar
+     * kategori dan group tidak saling bertentangan.
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const GROUPS_BY_CATEGORY = [
+        'Kemasan Plastik' => [
+            'Wadah & Thinwall',
+            'Kantong Plastik',
+            'Gelas Cup & Sedotan',
+            'Plastik Kemasan & Pouch',
+        ],
+        'Kemasan Kertas' => [
+            'Dus & Kotak Kertas',
+            'Kemasan & Alas Kertas',
+        ],
+        'Bahan Roti' => [
+            'Tepung & Bahan Kering',
+            'Margarin & Mentega',
+            'Cokelat & Topping',
+            'Gula & Pemanis',
+            'Ragi & Pengembang',
+            'Bahan Tambahan Roti',
+        ],
+        'Lainnya' => [
+            'Lainnya',
+        ],
+    ];
+
+    /**
+     * @return array<int, string>
+     */
+    public static function groupsForCategory(string $category): array
+    {
+        return self::GROUPS_BY_CATEGORY[$category] ?? ['Lainnya'];
+    }
+
+    public static function defaultGroupForCategory(string $category): string
+    {
+        return self::groupsForCategory($category)[0] ?? 'Lainnya';
+    }
+
     protected $fillable = [
         'name',
         'slug',
