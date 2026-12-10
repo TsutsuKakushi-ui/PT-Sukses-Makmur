@@ -35,6 +35,82 @@ const CARD_TEMPOS = [
     { duration: 4.5, step: 0.13, baseDelay: 1.4 },
 ];
 
+function ExpandableProductText({ text, children, as: Element = 'p', lines = 3, className = '', reducedMotion = false }) {
+    const textRef = useRef(null);
+    const measureRef = useRef(null);
+    const [canExpand, setCanExpand] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const clampClass = lines === 2 ? 'line-clamp-2' : 'line-clamp-3';
+
+    useEffect(() => {
+        const element = textRef.current;
+        const measureElement = measureRef.current;
+        if (!element || !measureElement || expanded) return undefined;
+
+        const measureOverflow = () => {
+            setCanExpand(measureElement.scrollHeight > element.clientHeight + 1);
+        };
+
+        measureOverflow();
+        if (typeof ResizeObserver === 'undefined') {
+            window.addEventListener('resize', measureOverflow);
+            return () => window.removeEventListener('resize', measureOverflow);
+        }
+
+        const observer = new ResizeObserver(measureOverflow);
+        observer.observe(element);
+        observer.observe(measureElement);
+        return () => observer.disconnect();
+    }, [expanded, text]);
+
+    return (
+        <div className="min-w-0">
+            <motion.div
+                layout="size"
+                transition={{ layout: { duration: reducedMotion ? 0 : 0.32, ease: DSM_EASE } }}
+                className="relative min-w-0"
+            >
+                <Element
+                    ref={textRef}
+                    className={`${className} min-w-0 break-words [overflow-wrap:anywhere] ${expanded ? '' : `${clampClass} xl:line-clamp-none`}`}
+                >
+                    {children ?? text}
+                </Element>
+                <div
+                    ref={measureRef}
+                    aria-hidden="true"
+                    className={`${className} pointer-events-none invisible absolute inset-x-0 top-0 min-w-0 break-words [overflow-wrap:anywhere]`}
+                >
+                    {children ?? text}
+                </div>
+                <AnimatePresence initial={false}>
+                    {canExpand && !expanded && (
+                        <motion.div
+                            aria-hidden="true"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-white via-white/85 to-transparent xl:hidden"
+                        />
+                    )}
+                </AnimatePresence>
+            </motion.div>
+            {canExpand && (
+                <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded((current) => !current)}
+                    className="mt-1 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-[#2563EB] transition-colors hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 xl:hidden"
+                >
+                    {expanded ? 'Ringkas' : 'Lihat selengkapnya'}
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                </button>
+            )}
+        </div>
+    );
+}
+
 function PatternLineIcon({ variant }) {
     switch (variant % 5) {
         case 0:
@@ -812,19 +888,38 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                             )}
                                         </div>
 
-                                        <h3 className="mt-5 font-display text-2xl font-extrabold leading-tight text-[#081633] sm:text-3xl">
-                                            {activeProduct.name}
-                                        </h3>
+                                        <div className="mt-5">
+                                            <ExpandableProductText
+                                                key={activeProduct.name}
+                                                as="h3"
+                                                lines={3}
+                                                text={activeProduct.name}
+                                                reducedMotion={reducedMotion}
+                                                className="font-display text-xl font-extrabold leading-snug text-[#081633] sm:text-3xl sm:leading-tight"
+                                            />
+                                        </div>
 
                                         {activeProduct.description && (
-                                            <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base">
-                                                {activeProduct.description}
-                                            </p>
+                                            <div className="mt-3">
+                                                <ExpandableProductText
+                                                    key={activeProduct.description}
+                                                    text={activeProduct.description}
+                                                    reducedMotion={reducedMotion}
+                                                    className="text-sm leading-6 text-slate-600 sm:text-base"
+                                                />
+                                            </div>
                                         )}
                                         {activeProduct.normalized_term && activeProduct.normalized_term.toLocaleLowerCase('id') !== activeProduct.name.toLocaleLowerCase('id') && (
-                                            <p className="mt-2 text-xs text-slate-500">
-                                                Nama baku: <span className="font-semibold text-slate-700">{activeProduct.normalized_term}</span>
-                                            </p>
+                                            <div className="mt-2">
+                                                <ExpandableProductText
+                                                    key={activeProduct.normalized_term}
+                                                    text={`Nama baku: ${activeProduct.normalized_term}`}
+                                                    children={<>Nama baku: <span className="font-semibold text-slate-700">{activeProduct.normalized_term}</span></>}
+                                                    lines={2}
+                                                    reducedMotion={reducedMotion}
+                                                    className="text-xs text-slate-500"
+                                                />
+                                            </div>
                                         )}
 
                                         <div className="mt-6">
