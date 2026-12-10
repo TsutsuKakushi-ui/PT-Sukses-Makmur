@@ -1,12 +1,13 @@
 import React, { useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, MessageCircle, PhoneCall } from 'lucide-react';
+import { ClipboardCheck, Clock, MessageCircle, PhoneCall, Search, Truck } from 'lucide-react';
 import { DSM_CONTACT, NAV_LINKS, ORDER_STEPS } from '../constants/dsm';
 import { usePrefersReducedMotion } from '../hooks/useMotionPreferences';
 import OrderScene3D, { detectWebGLSupport } from './order3d/OrderScene3D';
 import { useOrderScrollSync } from './order3d/ScrollSync';
 
 const DSM_EASE = [0.22, 1, 0.36, 1];
+const ORDER_STEP_ICONS = [Search, MessageCircle, ClipboardCheck, Truck];
 
 export default function OrderAndFaqSection({ onNavigate }) {
     const sectionRef = useRef(null);
@@ -110,21 +111,33 @@ export default function OrderAndFaqSection({ onNavigate }) {
                             </motion.div>
                         </div>
 
-                        {/* 4 Langkah Pemesanan (selalu tampil stabil & beranimasi once saat masuk viewport) */}
-                        <div className="relative">
-                            <motion.span
+                        <div className="mx-auto mb-5 flex max-w-6xl items-center justify-between gap-3 px-1">
+                            <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#2563EB] sm:text-xs">
+                                Jalur Pesanan
+                            </span>
+                            <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/75 px-3 py-1.5 text-[10px] font-semibold text-slate-500 sm:text-xs">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                4 langkah, dibantu tim DSM
+                            </span>
+                        </div>
+
+                        {/* Alur pemesanan berbentuk roadmap: vertikal di layar kecil, horizontal di desktop */}
+                        <div className="relative mx-auto max-w-6xl">
+                            <motion.div
                                 aria-hidden="true"
-                                initial={reducedMotion ? false : { scaleX: 0 }}
-                                whileInView={{ scaleX: 1 }}
+                                initial={reducedMotion ? false : { opacity: 0 }}
+                                whileInView={{ opacity: 1 }}
                                 viewport={{ once: true, amount: 0.2 }}
-                                transition={{ duration: 0.75, delay: 0.15, ease: DSM_EASE }}
-                                style={{ transformOrigin: 'left center' }}
-                                className="hidden lg:block pointer-events-none absolute top-11 left-12 right-12 h-[2px] bg-gradient-to-r from-[#93C5FD]/40 via-[#2563EB]/45 to-[#93C5FD]/40"
+                                transition={{ duration: 0.45, delay: reducedMotion ? 0 : 0.12, ease: DSM_EASE }}
+                                className="pointer-events-none absolute bottom-5 left-[21px] top-5 w-[2px] rounded-full bg-gradient-to-b from-sky-300 via-[#2563EB]/70 to-emerald-300 lg:bottom-auto lg:left-[12.5%] lg:right-[12.5%] lg:top-[23px] lg:h-[2px] lg:w-auto lg:bg-gradient-to-r"
                             />
 
-                            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6">
-                                {ORDER_STEPS.map((item, idx) => (
-                                    <motion.div
+                            <ol className="relative grid grid-cols-1 gap-4 lg:grid-cols-4 lg:gap-5">
+                                {ORDER_STEPS.map((item, idx) => {
+                                    const StepIcon = ORDER_STEP_ICONS[idx];
+
+                                    return (
+                                    <motion.li
                                         key={item.step}
                                         initial={reducedMotion ? false : { opacity: 0, y: 16 }}
                                         whileInView={{ opacity: 1, y: 0 }}
@@ -134,23 +147,36 @@ export default function OrderAndFaqSection({ onNavigate }) {
                                             delay: reducedMotion ? 0 : idx * 0.08,
                                             ease: DSM_EASE,
                                         }}
-                                        className="group relative rounded-2xl bg-white/95 backdrop-blur-xs border border-blue-100/90 p-4 sm:p-6 shadow-[0_14px_30px_-22px_rgba(37,99,235,0.2)] hover:shadow-[0_18px_36px_-20px_rgba(37,99,235,0.26)] hover:border-blue-300 hover:-translate-y-0.5 transition-[box-shadow,border-color,transform] duration-200"
+                                        className="group/step relative flex min-w-0 items-start gap-3 lg:flex-col lg:items-center"
                                     >
-                                        <div className="flex items-center justify-between mb-3 sm:mb-4">
-                                            <span className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#2563EB] group-hover:from-[#2563EB] group-hover:to-[#1D4ED8] group-hover:text-white font-extrabold text-xs sm:text-sm border border-blue-200/80 transition-colors duration-200">
-                                                {item.step}
-                                            </span>
-                                            <span className="h-px flex-1 ml-3 bg-gradient-to-r from-blue-200 to-transparent" />
+                                        <div className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-4 border-[#F3F8FF] bg-gradient-to-br from-white to-blue-50 text-[#2563EB] shadow-[0_5px_14px_-7px_rgba(37,99,235,0.65)] transition duration-200 group-hover/step:scale-105 lg:h-12 lg:w-12">
+                                            <StepIcon className="h-5 w-5 stroke-[2.2]" />
                                         </div>
-                                        <h3 className="text-base sm:text-lg font-bold text-[#081633] group-hover:text-[#1D4ED8] transition-colors">
-                                            {item.title}
-                                        </h3>
-                                        <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                                            {item.description}
-                                        </p>
-                                    </motion.div>
-                                ))}
-                            </div>
+
+                                        <div className="group/card relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-blue-100/90 bg-white/95 p-4 shadow-[0_14px_30px_-22px_rgba(37,99,235,0.22)] transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_18px_36px_-20px_rgba(37,99,235,0.3)] lg:mt-5 lg:min-h-[218px] lg:flex-auto lg:p-5">
+                                            <span
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#60A5FA] via-[#2563EB] to-[#34D399]"
+                                            />
+                                            <div className="mb-2 flex items-center justify-between gap-3">
+                                                <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#2563EB]">
+                                                    Langkah {item.step}
+                                                </span>
+                                                <span className="text-[10px] font-semibold text-slate-400">
+                                                    {item.step} / 04
+                                                </span>
+                                            </div>
+                                            <h3 className="text-base font-bold leading-snug text-[#081633] transition-colors group-hover/card:text-[#1D4ED8] sm:text-lg">
+                                                {item.title}
+                                            </h3>
+                                            <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                                                {item.description}
+                                            </p>
+                                        </div>
+                                    </motion.li>
+                                    );
+                                })}
+                            </ol>
                         </div>
 
                         {/* Direct WhatsApp Consultation Banner */}
