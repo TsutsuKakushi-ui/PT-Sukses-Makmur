@@ -7,7 +7,6 @@ import {
     ChevronDown,
     Croissant,
     Eye,
-    Image,
     Layers,
     MessageCircle,
     Package,
@@ -255,16 +254,11 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
     const [selectedGroup, setSelectedGroup] = useState('Semua');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [imageSearchProducts, setImageSearchProducts] = useState(null);
-    const [imageSearchFilename, setImageSearchFilename] = useState('');
-    const [imageSearchLoading, setImageSearchLoading] = useState(false);
     const [activeProduct, setActiveProduct] = useState(null);
     const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
     const [modalOrigin, setModalOrigin] = useState({ x: 0, y: 24 });
     const [filterOpen, setFilterOpen] = useState(false);
     const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
-    const imageSearchInputRef = useRef(null);
-    const imageSearchRequestRef = useRef(0);
     const reducedMotion = usePrefersReducedMotion();
     const categoryTabs = ['Semua', ...(meta.categories || FALLBACK_CATEGORIES)];
     const activeFilterCount = (sort !== 'featured' ? 1 : 0) + (selectedGroup !== 'Semua' ? 1 : 0);
@@ -283,55 +277,6 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
         }
         setImagePreviewOpen(false);
         setActiveProduct(product);
-    };
-
-    const clearImageSearch = () => {
-        imageSearchRequestRef.current += 1;
-        setImageSearchProducts(null);
-        setImageSearchFilename('');
-        setImageSearchLoading(false);
-    };
-
-    const handleImageSearch = async (event) => {
-        const image = event.target.files?.[0];
-        event.target.value = '';
-        if (!image) return;
-
-        const requestId = ++imageSearchRequestRef.current;
-        const formData = new FormData();
-        formData.append('image', image);
-
-        setError('');
-        setImageSearchProducts(null);
-        setImageSearchFilename('');
-        setImageSearchLoading(true);
-        setSearch('');
-        setDebouncedSearch('');
-        setSort('featured');
-        setSelectedGroup('Semua');
-        onSelectCategory('Semua');
-        setVisibleCount(INITIAL_VISIBLE_COUNT);
-
-        try {
-            const response = await axios.post('/api/products/search-by-image', formData);
-            if (requestId === imageSearchRequestRef.current) {
-                setImageSearchProducts(response.data?.data ?? []);
-                setImageSearchFilename(image.name);
-            }
-        } catch (requestError) {
-            if (requestId === imageSearchRequestRef.current) {
-                setImageSearchProducts(null);
-                setImageSearchFilename('');
-                setError(
-                    requestError.response?.data?.message
-                    || 'Pencarian foto gagal. Gunakan gambar JPG, PNG, atau WEBP hingga 5 MB.'
-                );
-            }
-        } finally {
-            if (requestId === imageSearchRequestRef.current) {
-                setImageSearchLoading(false);
-            }
-        }
     };
 
     useEffect(() => {
@@ -425,17 +370,16 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
         setVisibleCount(INITIAL_VISIBLE_COUNT);
     }, [debouncedSearch, selectedCategory, selectedGroup, sort]);
 
-    const displayedProducts = imageSearchProducts ?? products;
     const featuredCount = useMemo(
-        () => displayedProducts.filter((item) => item.is_featured).length,
-        [displayedProducts]
+        () => products.filter((item) => item.is_featured).length,
+        [products]
     );
 
     const visibleProducts = useMemo(
-        () => displayedProducts.slice(0, visibleCount),
-        [displayedProducts, visibleCount]
+        () => products.slice(0, visibleCount),
+        [products, visibleCount]
     );
-    const remainingCount = Math.max(displayedProducts.length - visibleProducts.length, 0);
+    const remainingCount = Math.max(products.length - visibleProducts.length, 0);
 
     return (
         <section
@@ -470,7 +414,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                         <div className="flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm text-slate-600 bg-gradient-to-r from-white/95 to-[#EFF6FF]/90 border border-blue-200/70 rounded-xl sm:rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 self-start lg:self-auto shadow-2xs">
                             <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#2563EB] shrink-0" />
                             <span>
-                                Menampilkan <strong className="text-[#081633]">{displayedProducts.length}</strong> produk
+                                Menampilkan <strong className="text-[#081633]">{products.length}</strong> produk
                                 {featuredCount > 0 ? ` (${featuredCount} unggulan)` : ''}
                             </span>
                         </div>
@@ -484,14 +428,6 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                         transition={{ duration: 0.46, delay: 0.06, ease: DSM_EASE }}
                         className="bg-white/90 backdrop-blur-md border border-blue-200/70 rounded-2xl p-2.5 sm:p-3.5 mb-5 sm:mb-7 shadow-[0_14px_34px_-24px_rgba(37,99,235,0.22)]"
                     >
-                        <input
-                            ref={imageSearchInputRef}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={handleImageSearch}
-                            className="hidden"
-                            aria-label="Pilih foto produk untuk pencarian"
-                        />
                         <div className="flex flex-col gap-2.5">
                             <div className="flex items-center gap-2">
                                 <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3 transition focus-within:border-[#2563EB]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2563EB]/15 sm:h-11">
@@ -499,10 +435,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                     <input
                                         type="text"
                                         value={search}
-                                        onChange={(event) => {
-                                            clearImageSearch();
-                                            setSearch(event.target.value);
-                                        }}
+                                        onChange={(event) => setSearch(event.target.value)}
                                         placeholder="Cari nama, ukuran, atau kebutuhan..."
                                         aria-label="Cari produk berdasarkan nama atau kebutuhan"
                                         className="h-full min-w-0 flex-1 bg-transparent text-xs text-[#081633] placeholder:text-slate-400 focus:outline-none sm:text-sm"
@@ -510,10 +443,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                     {search && (
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                clearImageSearch();
-                                                setSearch('');
-                                            }}
+                                            onClick={() => setSearch('')}
                                             aria-label="Hapus pencarian"
                                             className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                                         >
@@ -521,18 +451,6 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                         </button>
                                     )}
                                 </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() => imageSearchInputRef.current?.click()}
-                                    disabled={imageSearchLoading}
-                                    aria-label="Cari produk dengan foto"
-                                    title="Cari produk dengan foto"
-                                    className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-2.5 text-xs font-semibold text-[#1D4ED8] transition hover:border-blue-300 hover:bg-blue-100 disabled:cursor-wait disabled:opacity-70 sm:h-10 sm:px-3 sm:text-sm"
-                                >
-                                    <Image className={`h-4 w-4 ${imageSearchLoading ? 'animate-pulse' : ''}`} />
-                                    <span className="hidden sm:inline">{imageSearchLoading ? 'Mencari...' : 'Cari foto'}</span>
-                                </button>
 
                                 <button
                                     type="button"
@@ -567,10 +485,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                         <button
                                             key={cat}
                                             type="button"
-                                            onClick={() => {
-                                                clearImageSearch();
-                                                onSelectCategory(cat);
-                                            }}
+                                            onClick={() => onSelectCategory(cat)}
                                             className={`relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:py-2 sm:text-sm ${
                                                 isActive
                                                     ? 'text-white'
@@ -615,10 +530,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                                 Kelompok:
                                                 <select
                                                     value={selectedGroup}
-                                                    onChange={(event) => {
-                                                        clearImageSearch();
-                                                        setSelectedGroup(event.target.value);
-                                                    }}
+                                                    onChange={(event) => setSelectedGroup(event.target.value)}
                                                     className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-blue-400"
                                                 >
                                                     <option value="Semua">Semua kelompok</option>
@@ -640,10 +552,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                                 <button
                                                     key={opt.value}
                                                     type="button"
-                                                    onClick={() => {
-                                                        clearImageSearch();
-                                                        setSort(opt.value);
-                                                    }}
+                                                    onClick={() => setSort(opt.value)}
                                                     className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${
                                                         sort === opt.value
                                                             ? 'bg-[#081633] border-[#081633] text-white'
@@ -659,7 +568,6 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                             <button
                                                 type="button"
                                                 onClick={() => {
-                                                    clearImageSearch();
                                                     setSort('featured');
                                                     setSearch('');
                                                     setSelectedGroup('Semua');
@@ -676,23 +584,6 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                         </AnimatePresence>
                     </motion.div>
 
-                    {imageSearchProducts !== null && (
-                        <div className="mb-5 flex min-w-0 items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/75 px-3 py-2 text-xs text-blue-900 sm:mb-7 sm:px-4 sm:py-2.5 sm:text-sm">
-                            <Image className="h-4 w-4 shrink-0 text-[#2563EB]" />
-                            <span className="min-w-0 flex-1 truncate">
-                                Hasil pencarian foto <strong>{imageSearchFilename}</strong>: {imageSearchProducts.length} produk serupa
-                            </span>
-                            <button
-                                type="button"
-                                onClick={clearImageSearch}
-                                aria-label="Hapus hasil pencarian foto"
-                                className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-blue-700 transition hover:bg-blue-100"
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
-                        </div>
-                    )}
-
                     {/* Content States */}
                     {error && (
                         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
@@ -700,7 +591,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                         </div>
                     )}
 
-                    {loading || imageSearchLoading ? (
+                    {loading ? (
                         <motion.div
                             initial={reducedMotion ? false : { opacity: 0 }}
                             animate={{ opacity: 1 }}
@@ -720,7 +611,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                 </div>
                             ))}
                         </motion.div>
-                    ) : displayedProducts.length === 0 ? (
+                    ) : products.length === 0 ? (
                         <motion.div
                             initial={reducedMotion ? false : { opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -729,17 +620,14 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                         >
                             <Package className="w-10 h-10 text-slate-400 mx-auto mb-3" />
                             <h3 className="text-lg font-bold text-[#081633]">
-                                {imageSearchProducts !== null ? 'Belum ada produk serupa' : 'Produk tidak ditemukan'}
+                                Produk tidak ditemukan
                             </h3>
                             <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
-                                {imageSearchProducts !== null
-                                    ? 'Belum ditemukan produk yang mirip dengan foto. Coba foto lain dengan produk lebih jelas.'
-                                    : 'Coba ubah kata kunci pencarian atau pilih kategori lain untuk melihat katalog kami.'}
+                                Coba ubah kata kunci pencarian atau pilih kategori lain untuk melihat katalog kami.
                             </p>
                             <button
                                 type="button"
                                 onClick={() => {
-                                    clearImageSearch();
                                     setSearch('');
                                     setSort('featured');
                                     setSelectedGroup('Semua');

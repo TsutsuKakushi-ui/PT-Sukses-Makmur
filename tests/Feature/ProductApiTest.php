@@ -3,10 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Product;
-use App\Support\ProductImageAnalyzer;
 use Database\Seeders\ProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class ProductApiTest extends TestCase
@@ -105,67 +103,4 @@ class ProductApiTest extends TestCase
         $this->assertArrayNotHasKey('discount_price', $response->json('data'));
     }
 
-    public function test_image_search_returns_similar_published_products_in_match_order(): void
-    {
-        $createProduct = static fn (string $name, bool $published): Product => Product::query()->create([
-            'name' => $name,
-            'category' => 'Kemasan Plastik',
-            'price' => 15000,
-            'unit' => 'pack',
-            'min_order' => 1,
-            'is_published' => $published,
-            'is_available' => true,
-        ]);
-
-        $closest = $createProduct('Cup Terdekat', true);
-        $other = $createProduct('Cup Mirip', true);
-        $draft = $createProduct('Cup Draft', false);
-
-        $analyzer = \Mockery::mock(ProductImageAnalyzer::class);
-        $analyzer->shouldReceive('analyze')
-            ->once()
-            ->andReturn([
-                'has_image' => true,
-                'visual_signature' => array_fill(0, 17, 0.1),
-                'similar_products' => [
-                    ['id' => $draft->id, 'similarity' => 0.99],
-                    ['id' => $closest->id, 'similarity' => 0.96],
-                    ['id' => $other->id, 'similarity' => 0.9],
-                ],
-            ]);
-        $this->app->instance(ProductImageAnalyzer::class, $analyzer);
-
-        $response = $this->call(
-            'POST',
-            '/api/products/search-by-image',
-            [],
-            [],
-            ['image' => UploadedFile::fake()->image('reference.png')],
-            ['HTTP_ACCEPT' => 'application/json']
-        );
-
-        $response->assertOk()
-            ->assertJsonPath('meta.search_type', 'image')
-            ->assertJsonPath('meta.total', 2)
-            ->assertJsonPath('data.0.id', $closest->id)
-            ->assertJsonPath('data.0.similarity', 0.96)
-            ->assertJsonPath('data.1.id', $other->id);
-
-        $this->assertArrayNotHasKey('price', $response->json('data.0'));
-    }
-
-    public function test_image_search_rejects_non_image_uploads(): void
-    {
-        $response = $this->call(
-            'POST',
-            '/api/products/search-by-image',
-            [],
-            [],
-            ['image' => UploadedFile::fake()->create('notes.txt', 1, 'text/plain')],
-            ['HTTP_ACCEPT' => 'application/json']
-        );
-
-        $response->assertUnprocessable()
-            ->assertJsonValidationErrors('image');
-    }
 }

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Support\MultilingualLexicon;
-use App\Support\ProductImageAnalyzer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -109,75 +108,6 @@ class ProductController extends Controller
                 'category_counts' => $categoryCounts,
                 'groups' => Product::GROUPS,
                 'group_counts' => $groupCounts,
-            ],
-        ])->header('Cache-Control', 'no-store, private');
-    }
-
-    public function searchByImage(Request $request, ProductImageAnalyzer $imageAnalyzer): JsonResponse
-    {
-        $validated = $request->validate([
-            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ]);
-
-        $analysis = $imageAnalyzer->analyze(
-            $validated['image'],
-            $validated['image']->getClientOriginalName()
-        );
-
-        if (! ($analysis['has_image'] ?? false) || ! is_array($analysis['visual_signature'] ?? null)) {
-            return response()->json([
-                'message' => 'Foto tidak dapat dianalisis. Gunakan gambar JPG, PNG, atau WEBP.',
-            ], 422);
-        }
-
-        $matches = collect($analysis['similar_products'] ?? [])
-            ->filter(fn ($match): bool => is_array($match) && isset($match['id']) && is_numeric($match['id']))
-            ->unique(fn (array $match): int => (int) $match['id'])
-            ->values();
-
-        $products = Product::query()
-            ->published()
-            ->whereIn('id', $matches->pluck('id')->map(fn ($id): int => (int) $id))
-            ->get([
-                'id',
-                'slug',
-                'name',
-                'description',
-                'category',
-                'normalized_term',
-                'detected_language',
-                'product_group',
-                'search_keywords',
-                'image',
-                'unit',
-                'min_order',
-                'is_featured',
-                'is_available',
-                'is_published',
-                'created_at',
-                'updated_at',
-            ])
-            ->keyBy('id');
-
-        $results = $matches
-            ->map(function (array $match) use ($products): ?Product {
-                $product = $products->get((int) $match['id']);
-                if (! $product) {
-                    return null;
-                }
-
-                $product->setAttribute('similarity', (float) ($match['similarity'] ?? 0));
-
-                return $product;
-            })
-            ->filter()
-            ->values();
-
-        return response()->json([
-            'data' => $results,
-            'meta' => [
-                'total' => $results->count(),
-                'search_type' => 'image',
             ],
         ])->header('Cache-Control', 'no-store, private');
     }
