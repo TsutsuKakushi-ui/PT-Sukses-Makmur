@@ -2,7 +2,7 @@
 <html lang="id">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="dsm-admin-authenticated" content="{{ ($adminAuthenticated ?? false) ? '1' : '0' }}" />
         <title>DSM — Distributor Sukses Makmur | Kemasan Plastik, Kertas & Bahan Roti</title>
         <link rel="icon" href="{{ asset('favicon.svg') }}?v=20261210" type="image/svg+xml" />

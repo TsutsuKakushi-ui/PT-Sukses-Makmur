@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Support\MultilingualLexicon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -99,12 +100,20 @@ class ProductController extends Controller
             ->groupBy('product_group')
             ->pluck('total', 'product_group');
 
+        $categories = ProductCategory::orderedNames();
+        foreach ($categoryCounts->keys() as $usedCategory) {
+            $usedCategory = trim((string) $usedCategory);
+            if ($usedCategory !== '' && ! in_array($usedCategory, $categories, true)) {
+                $categories[] = $usedCategory;
+            }
+        }
+
         return response()->json([
             'data' => $products,
             'meta' => [
                 'total' => $products->count(),
                 'published_total' => Product::query()->published()->count(),
-                'categories' => Product::CATEGORIES,
+                'categories' => $categories,
                 'category_counts' => $categoryCounts,
                 'groups' => Product::GROUPS,
                 'group_counts' => $groupCounts,

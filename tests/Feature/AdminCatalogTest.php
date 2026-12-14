@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\User;
 use App\Notifications\AdminResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -383,5 +384,94 @@ class AdminCatalogTest extends TestCase
         $this->actingAs($this->admin)
             ->get($previewUrl)
             ->assertOk();
+    }
+
+    public function test_admin_can_create_rename_and_delete_master_categories(): void
+    {
+        $this->actingAs($this->admin);
+
+        $created = $this->postJson('/dsm-admin/categories', [
+            'name' => '  Alat   Baking  ',
+        ])->assertCreated()
+            ->assertJsonPath('data.name', 'Alat Baking')
+            ->assertJsonPath('data.is_default', false);
+
+        $categoryId = $created->json('data.id');
+
+        $this->postJson('/dsm-admin/categories', [
+            'name' => 'alat baking',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('name');
+
+        $this->postJson('/dsm-admin/categories', [
+            'name' => 'Semua',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('name');
+
+        $this->getJson('/dsm-admin/categories')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Alat Baking']);
+
+        $this->putJson("/dsm-admin/categories/{$categoryId}", [
+            'name' => 'Peralatan Bakery',
+        ])->assertOk()
+            ->assertJsonPath('data.name', 'Peralatan Bakery');
+
+        $this->assertDatabaseHas('product_categories', [
+            'id' => $categoryId,
+            'name' => 'Peralatan Bakery',
+        ]);
+
+        $this->deleteJson("/dsm-admin/categories/{$categoryId}")
+            ->assertOk()
+            ->assertJson(['deleted' => true]);
+
+        $this->assertDatabaseMissing('product_categories', ['id' => $categoryId]);
+
+        $defaultCategory = ProductCategory::query()->where('is_default', true)->firstOrFail();
+        $this->deleteJson("/dsm-admin/categories/{$defaultCategory->id}")
+            ->assertUnprocessable();
+    }
+
+    public function test_creating_product_with_custom_category_persists_master_category_and_syncs_public_api(): void
+    {
+        $this->actingAs($this->admin);
+
+        $created = $this->postJson('/dsm-admin/products', [
+            'name' => 'Botol PET Almond 250ml',
+            'category' => 'Botol & Jar',
+        ])->assertCreated()
+            ->assertJsonPath('data.category', 'Botol & Jar')
+            ->assertJsonPath('data.manual_override', true);
+
+        $this->assertDatabaseHas('product_categories', [
+            'name' => 'Botol & Jar',
+            'is_default' => false,
+        ]);
+
+        $this->getJson('/dsm-admin/products')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Botol & Jar', 'product_count' => 1]);
+
+        $public = $this->getJson('/api/products?category='.urlencode('Botol & Jar'))
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Botol PET Almond 250ml']);
+
+        $this->assertContains('Botol & Jar', $public->json('meta.categories'));
+
+        $category = ProductCategory::query()->where('name', 'Botol & Jar')->firstOrFail();
+
+        $this->deleteJson("/dsm-admin/categories/{$category->id}")
+            ->assertUnprocessable()
+            ->assertJsonPath('product_count', 1);
+
+        $this->deleteJson("/dsm-admin/categories/{$category->id}?reassign=1")
+            ->assertOk()
+            ->assertJson(['deleted' => true]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $created->json('data.id'),
+            'category' => 'Lainnya',
+        ]);
     }
 }

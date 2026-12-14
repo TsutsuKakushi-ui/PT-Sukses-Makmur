@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\AdminCategoryController;
 use App\Http\Controllers\Admin\AdminProductController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,11 @@ Route::prefix('dsm-admin')->group(function (): void {
         Route::get('/preview', fn () => redirect()->to(
             URL::temporarySignedRoute('public.home', now()->addMinutes(30))
         ))->name('admin.preview');
+
+        Route::get('/categories', [AdminCategoryController::class, 'index']);
+        Route::post('/categories', [AdminCategoryController::class, 'store']);
+        Route::put('/categories/{category}', [AdminCategoryController::class, 'update']);
+        Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
 
         Route::get('/products', [AdminProductController::class, 'index']);
         Route::post('/products/analyze', [AdminProductController::class, 'analyze']);

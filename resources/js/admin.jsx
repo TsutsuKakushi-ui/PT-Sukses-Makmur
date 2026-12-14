@@ -3,19 +3,34 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import axios from 'axios';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import {
+    Combobox,
+    ComboboxButton,
+    ComboboxInput,
+    ComboboxOption,
+    ComboboxOptions,
+    Tab,
+    TabGroup,
+    TabList,
+    TabPanel,
+    TabPanels,
+} from '@headlessui/react';
 import { RepeatingStorePattern } from './components/PageBackgroundPattern';
 import {
     AlertCircle,
+    AlertTriangle,
     ArrowLeft,
     ArrowUpRight,
     Boxes,
     Camera,
+    ChevronsUpDown,
     Crop,
     Eye,
     EyeOff,
     Check,
     Clock3,
     FileImage,
+    Home,
     ImagePlus,
     Inbox,
     KeyRound,
@@ -27,6 +42,7 @@ import {
     Package,
     PackagePlus,
     Pencil,
+    Plus,
     RefreshCw,
     RotateCcw,
     RotateCw,
@@ -39,12 +55,7 @@ import {
 
 const ease = [0.22, 1, 0.36, 1];
 const modalSpring = { type: 'spring', stiffness: 340, damping: 30, mass: 0.8 };
-const PRODUCT_CATEGORIES = ['Kemasan Plastik', 'Kemasan Kertas', 'Bahan Roti', 'Lainnya'];
-const PRODUCT_GROUPS = [
-    'Wadah & Thinwall', 'Kantong Plastik', 'Gelas Cup & Sedotan', 'Plastik Kemasan & Pouch',
-    'Dus & Kotak Kertas', 'Kemasan & Alas Kertas', 'Tepung & Bahan Kering', 'Margarin & Mentega',
-    'Cokelat & Topping', 'Gula & Pemanis', 'Ragi & Pengembang', 'Bahan Tambahan Roti', 'Lainnya',
-];
+const DEFAULT_CATEGORIES = ['Kemasan Plastik', 'Kemasan Kertas', 'Bahan Roti', 'Lainnya'];
 
 
 function getErrorMessage(error, fallback) {
@@ -1077,27 +1088,182 @@ function ImageEditorModal({ file, initialSettings, onClose, onApply }) {
     );
 }
 
-function ProductEditor({ product, onClose, onSave, busy, error }) {
+function CategoryCombobox({ value, categories, onChange, onQuickCreate, disabled }) {
+    const [query, setQuery] = useState('');
+    const [creating, setCreating] = useState(false);
+
+    const normalizedCategories = useMemo(() => {
+        if (categories && categories.length > 0) {
+            return categories;
+        }
+        return DEFAULT_CATEGORIES.map((name) => ({ name, product_count: 0, is_default: true }));
+    }, [categories]);
+
+    const filteredCategories = useMemo(() => {
+        const trimmed = query.trim().toLocaleLowerCase('id');
+        if (!trimmed) return normalizedCategories;
+
+        return normalizedCategories.filter((cat) =>
+            cat.name.toLocaleLowerCase('id').includes(trimmed)
+        );
+    }, [normalizedCategories, query]);
+
+    const trimmedQuery = query.trim();
+    const hasExactMatch = useMemo(
+        () =>
+            trimmedQuery !== '' &&
+            normalizedCategories.some(
+                (cat) => cat.name.toLocaleLowerCase('id') === trimmedQuery.toLocaleLowerCase('id')
+            ),
+        [normalizedCategories, trimmedQuery]
+    );
+    const canOfferQuickCreate =
+        trimmedQuery.length >= 2 &&
+        trimmedQuery.toLocaleLowerCase('id') !== 'semua' &&
+        !hasExactMatch;
+
+    const handleSelect = async (nextValue) => {
+        if (nextValue && typeof nextValue === 'object' && nextValue.__create) {
+            setCreating(true);
+            const result = await onQuickCreate(nextValue.name);
+            setCreating(false);
+            if (result?.category) {
+                onChange(result.category.name);
+                setQuery('');
+            }
+            return;
+        }
+
+        onChange(nextValue || '');
+        setQuery('');
+    };
+
+    return (
+        <Combobox
+            value={value}
+            onChange={handleSelect}
+            onClose={() => setQuery('')}
+            disabled={disabled || creating}
+            immediate
+        >
+            <div className="relative">
+                <ComboboxInput
+                    id="product-category-select"
+                    displayValue={(selected) => selected || ''}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Pilih atau ketik untuk mencari kategori..."
+                    className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-4 pr-16 text-sm text-[#081633] outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-wait disabled:bg-slate-50"
+                />
+                <div className="absolute inset-y-0 right-1.5 flex items-center gap-0.5">
+                    {value && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                onChange('');
+                                setQuery('');
+                            }}
+                            disabled={disabled || creating}
+                            aria-label="Kosongkan pilihan kategori"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                        >
+                            <X className="h-3.5 w-3.5" />
+                        </button>
+                    )}
+                    <ComboboxButton
+                        aria-label="Tampilkan daftar kategori"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                    >
+                        {creating ? (
+                            <LoaderCircle className="h-4 w-4 animate-spin text-blue-600" />
+                        ) : (
+                            <ChevronsUpDown className="h-4 w-4" />
+                        )}
+                    </ComboboxButton>
+                </div>
+
+                <ComboboxOptions
+                    anchor={{ to: 'bottom start', gap: 6 }}
+                    className="z-[90] w-[var(--input-width)] max-h-60 overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-[0_20px_50px_-16px_rgba(8,22,51,0.28)] ring-1 ring-slate-900/5 focus:outline-none"
+                >
+                    {!trimmedQuery && (
+                        <ComboboxOption
+                            value=""
+                            className="group flex cursor-pointer select-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm text-slate-600 transition data-[focus]:bg-blue-50 data-[focus]:text-blue-700"
+                        >
+                            <span className="flex items-center gap-2 font-medium">
+                                <Sparkles className="h-3.5 w-3.5 text-slate-400 group-data-[focus]:text-blue-600" />
+                                Otomatis (tentukan saat simpan)
+                            </span>
+                            {value === '' && <Check className="h-4 w-4 text-blue-600" />}
+                        </ComboboxOption>
+                    )}
+
+                    {filteredCategories.map((cat) => (
+                        <ComboboxOption
+                            key={cat.id ?? cat.name}
+                            value={cat.name}
+                            className="group flex cursor-pointer select-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm text-[#081633] transition data-[focus]:bg-blue-50 data-[focus]:text-blue-700"
+                        >
+                            <span className="flex min-w-0 items-center gap-2">
+                                <Check
+                                    className={`h-4 w-4 shrink-0 text-blue-600 ${
+                                        value === cat.name ? 'opacity-100' : 'opacity-0'
+                                    }`}
+                                />
+                                <span className="truncate font-semibold">{cat.name}</span>
+                            </span>
+                            <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 group-data-[focus]:bg-blue-100 group-data-[focus]:text-blue-700">
+                                {cat.product_count ?? 0}
+                            </span>
+                        </ComboboxOption>
+                    ))}
+
+                    {canOfferQuickCreate && (
+                        <ComboboxOption
+                            value={{ __create: true, name: trimmedQuery }}
+                            className="mt-1 flex cursor-pointer select-none items-center gap-2 rounded-xl border border-dashed border-blue-200 bg-blue-50/70 px-3 py-2.5 text-sm font-bold text-blue-700 transition data-[focus]:bg-blue-600 data-[focus]:text-white"
+                        >
+                            <Plus className="h-4 w-4 shrink-0" />
+                            <span className="truncate">Tambah kategori baru “{trimmedQuery}”</span>
+                        </ComboboxOption>
+                    )}
+
+                    {filteredCategories.length === 0 && !canOfferQuickCreate && (
+                        <div className="px-3 py-4 text-center text-xs text-slate-400">
+                            Tidak ada kategori yang cocok.
+                        </div>
+                    )}
+                </ComboboxOptions>
+            </div>
+        </Combobox>
+    );
+}
+
+function ProductEditor({ product, categories, onCreateCategory, onClose, onSave, busy, error }) {
+    const [activeTab, setActiveTab] = useState(0);
     const [name, setName] = useState(product?.name || '');
+    const [nameError, setNameError] = useState('');
     const [description, setDescription] = useState(product?.description || '');
     const [category, setCategory] = useState(product?.category || '');
-    const [productGroup, setProductGroup] = useState(product?.product_group || '');
+    const [addingCategory, setAddingCategory] = useState(false);
+    const [newCategoryName, setNewCategoryName] = useState('');
+    const [creatingCategory, setCreatingCategory] = useState(false);
+    const [newCategoryError, setNewCategoryError] = useState('');
     const [normalizedTerm, setNormalizedTerm] = useState(product?.normalized_term || '');
-    const [detectedLanguage, setDetectedLanguage] = useState(product?.detected_language || '');
     const [manualOverride, setManualOverride] = useState(Boolean(product?.manual_override));
-    const [learnTerms, setLearnTerms] = useState(false);
     const [analysis, setAnalysis] = useState(null);
     const [analysisBusy, setAnalysisBusy] = useState(false);
     const [analysisError, setAnalysisError] = useState('');
-    const [showAnalysisFields, setShowAnalysisFields] = useState(false);
     const [selectedImage, setSelectedImage] = useState(null);
     const [editedImage, setEditedImage] = useState(null);
     const [imageSettings, setImageSettings] = useState(null);
     const [showImageEditor, setShowImageEditor] = useState(false);
     const [imageEditing, setImageEditing] = useState(false);
     const [imageError, setImageError] = useState('');
+    const nameInputRef = useRef(null);
     const cameraInputRef = useRef(null);
     const galleryInputRef = useRef(null);
+    const newCategoryInputRef = useRef(null);
     const imageProcessRef = useRef(0);
     const reduceMotion = useReducedMotion();
     useModalBehavior(showImageEditor ? () => setShowImageEditor(false) : onClose, busy);
@@ -1155,22 +1321,60 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
 
     const submit = (event) => {
         event.preventDefault();
+        if (!name.trim()) {
+            setNameError('Nama produk wajib diisi.');
+            setActiveTab(0);
+            window.setTimeout(() => nameInputRef.current?.focus(), 40);
+            return;
+        }
+
+        const pendingCategory = addingCategory ? newCategoryName.trim() : '';
+        const effectiveCategory = pendingCategory || category;
+        const effectiveManualOverride = manualOverride || Boolean(pendingCategory) || Boolean(effectiveCategory);
         const formData = new FormData();
-        formData.append('name', name);
+        formData.append('name', name.trim());
         formData.append('description', description);
-        formData.append('category', category);
-        formData.append('product_group', productGroup);
+        formData.append('category', effectiveCategory);
         formData.append('normalized_term', normalizedTerm);
-        formData.append('manual_override', manualOverride ? '1' : '0');
-        formData.append('learn_terms', learnTerms ? '1' : '0');
+        formData.append('manual_override', effectiveManualOverride ? '1' : '0');
+        formData.append('learn_terms', '0');
         if (selectedImage && editedImage) {
             formData.append('image', editedImage);
         }
         onSave(formData, product);
     };
 
+    const handleCreateInlineCategory = async () => {
+        const trimmed = newCategoryName.trim();
+        if (trimmed.length < 2) {
+            setNewCategoryError('Nama kategori minimal 2 karakter.');
+            newCategoryInputRef.current?.focus();
+            return;
+        }
+
+        setCreatingCategory(true);
+        setNewCategoryError('');
+        const result = await onCreateCategory(trimmed);
+        setCreatingCategory(false);
+
+        if (result.error) {
+            setNewCategoryError(result.error);
+            newCategoryInputRef.current?.focus();
+            return;
+        }
+
+        setCategory(result.category.name);
+        setManualOverride(true);
+        setAddingCategory(false);
+        setNewCategoryName('');
+    };
+
     const analyzeProduct = async () => {
-        setShowAnalysisFields(true);
+        if (!name.trim()) {
+            setAnalysisError('Isi nama produk di tab Info Produk terlebih dahulu.');
+            return;
+        }
+
         setAnalysisBusy(true);
         setAnalysisError('');
         try {
@@ -1183,12 +1387,10 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
             const response = await axios.post('/dsm-admin/products/analyze', formData);
             const result = response.data.data;
             setAnalysis(result);
-            setCategory(result.category || '');
-            setProductGroup(result.product_group || '');
+            if (!manualOverride) {
+                setCategory(result.category || '');
+            }
             setNormalizedTerm(result.normalized_term || '');
-            setDetectedLanguage(result.detected_language || '');
-            setManualOverride(false);
-            setLearnTerms(false);
         } catch (requestError) {
             setAnalysisError(getErrorMessage(requestError, 'Analisis produk gagal. Coba kembali.'));
         } finally {
@@ -1216,7 +1418,7 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget && !busy) onClose();
             }}
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#081633]/55 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#081633]/55 p-3 sm:p-4"
         >
             <motion.div
                 initial={reduceMotion ? false : { opacity: 0, y: 42, scale: 0.98 }}
@@ -1226,271 +1428,366 @@ function ProductEditor({ product, onClose, onSave, busy, error }) {
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="product-editor-title"
-                className="my-auto flex h-[min(78dvh,680px)] max-h-[78dvh] w-full max-w-xl flex-col overflow-hidden rounded-[24px] border border-white/80 bg-white shadow-2xl sm:h-auto sm:max-h-[min(90dvh,900px)] sm:rounded-3xl"
+                className="my-auto flex h-[min(86dvh,740px)] max-h-[86dvh] w-full max-w-xl flex-col overflow-hidden rounded-[26px] border border-white/80 bg-white shadow-2xl sm:h-auto sm:max-h-[min(90dvh,880px)] sm:rounded-3xl"
             >
-                <div className="shrink-0 border-b border-slate-100 px-5 py-5 sm:px-7">
-                    <div className="flex items-start justify-between">
-                        <div>
-                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">
-                                {product ? 'Perbarui informasi' : 'Tambah ke katalog'}
-                            </p>
-                            <h2 id="product-editor-title" className="mt-1 font-display text-xl font-extrabold text-[#081633]">
-                                {product ? 'Edit produk' : 'Produk baru'}
-                            </h2>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            disabled={busy}
-                            aria-label="Tutup form"
-                            className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
-                    </div>
-                </div>
-
-                <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6">
-                        <label className="block">
-                            <span className="mb-2 block text-sm font-semibold text-slate-700">Nama produk</span>
-                            <input
-                                required
-                                maxLength={255}
-                                value={name}
-                                onChange={(event) => setName(event.target.value)}
-                                disabled={analysisBusy}
-                                placeholder="Contoh: Lunch Box Kraft ..."
-                                className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                            />
-                        </label>
-
-                        <label className="block">
-                            <span className="mb-2 block text-sm font-semibold text-slate-700">Deskripsi / detail produk</span>
-                            <textarea
-                                value={description}
-                                onChange={(event) => setDescription(event.target.value)}
-                                maxLength={2000}
-                                rows={4}
-                                disabled={analysisBusy}
-                                placeholder="Contoh: Ukuran, bahan, isi per kemasan, atau kegunaan produk."
-                                className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                            />
-                            <span className="mt-1 block text-right text-xs text-slate-400">
-                                {description.length}/2000 karakter
-                            </span>
-                        </label>
-
-                        <div>
-                            <span className="mb-2 block text-sm font-semibold text-slate-700">Gambar produk</span>
-                            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-dashed border-blue-200 bg-slate-50 text-center">
-                                {previewUrl ? (
-                                    <img src={previewUrl} alt="Pratinjau crop gambar produk" className="h-full w-full object-contain" />
-                                ) : (
-                                    <span className="flex h-full flex-col items-center justify-center px-6">
-                                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-blue-700 shadow-sm ring-1 ring-blue-100">
-                                            <ImagePlus className="h-5 w-5" />
-                                        </span>
-                                        <span className="mt-3 text-sm font-bold text-slate-700">Pilih gambar produk</span>
-                                        <span className="mt-1 text-xs text-slate-500">JPG, PNG, atau WEBP · Maksimal 5 MB</span>
-                                    </span>
-                                )}
-                                {imageEditing && (
-                                    <span className="absolute inset-x-3 bottom-3 inline-flex items-center justify-center gap-2 rounded-xl bg-[#081633]/80 px-3 py-2 text-xs font-semibold text-white">
-                                        <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
-                                        Menyiapkan hasil crop…
-                                    </span>
-                                )}
-                            </div>
-                            <p className="mt-2 text-xs leading-5 text-slate-500">
-                                Pratinjau ini menunjukkan hasil gambar yang akan tampil di kartu admin.
-                            </p>
-                            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                <button
-                                    type="button"
-                                    onClick={() => galleryInputRef.current?.click()}
-                                    disabled={analysisBusy}
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                                >
-                                    <ImagePlus className="h-4 w-4" />
-                                    Pilih dari galeri
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => cameraInputRef.current?.click()}
-                                    disabled={analysisBusy}
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 sm:hidden"
-                                >
-                                    <Camera className="h-4 w-4" />
-                                    Ambil foto
-                                </button>
-                                {selectedImage && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowImageEditor(true)}
-                                        disabled={imageEditing || analysisBusy}
-                                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
-                                    >
-                                        <Crop className="h-4 w-4" />
-                                        Edit gambar
-                                    </button>
-                                )}
-                            </div>
-                            <input
-                                ref={galleryInputRef}
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                onChange={handleImageSelection}
-                                className="sr-only"
-                            />
-                            <input
-                                ref={cameraInputRef}
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                capture="environment"
-                                onChange={handleImageSelection}
-                                className="sr-only"
-                            />
-                            {product?.image_url && !selectedImage && (
-                                <p className="mt-2 text-xs text-slate-500">
-                                    Gambar saat ini akan dipakai jika file baru tidak dipilih.
+                <TabGroup selectedIndex={activeTab} onChange={setActiveTab} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <div className="shrink-0 border-b border-slate-100 bg-gradient-to-b from-[#F8FAFF] to-white px-5 pb-4 pt-5 sm:px-7">
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-blue-700">
+                                    {product ? 'Perbarui informasi' : 'Tambah ke katalog'}
                                 </p>
-                            )}
-                            {imageError && (
-                                <p role="alert" className="mt-2 text-xs font-medium text-rose-600">{imageError}</p>
-                            )}
-                        </div>
-
-                        <div className="flex justify-start">
-                            <button
-                                type="button"
-                                onClick={analyzeProduct}
-                                disabled={analysisBusy || imageEditing || !name.trim()}
-                                aria-expanded={showAnalysisFields}
-                                aria-controls="product-analysis-fields"
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#081633] px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                {analysisBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                                {analysisBusy ? 'Mendeteksi kategori...' : analysis ? 'Deteksi ulang otomatis' : 'Deteksi kategori otomatis'}
-                            </button>
-                        </div>
-
-                        <AnimatePresence initial={false}>
-                            {showAnalysisFields && (
-                                <motion.div
-                                    id="product-analysis-fields"
-                                    initial={reduceMotion ? false : { opacity: 0, height: 0, y: -8 }}
-                                    animate={{ opacity: 1, height: 'auto', y: 0 }}
-                                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -8 }}
-                                    transition={{ duration: reduceMotion ? 0.12 : 0.28, ease }}
-                                    className="overflow-hidden"
-                                >
-                                    <div className="space-y-5">
-                                        <div className="grid gap-4 sm:grid-cols-2">
-                                            <label className="block">
-                                                <span className="mb-2 block text-sm font-semibold text-slate-700">Kategori</span>
-                                                <select
-                                                    value={category}
-                                                    disabled={analysisBusy}
-                                                    onChange={(event) => {
-                                                        const value = event.target.value;
-                                                        setCategory(value);
-                                                        setManualOverride(Boolean(value) || Boolean(productGroup));
-                                                    }}
-                                                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-wait disabled:bg-slate-50"
-                                                >
-                                                    <option value="">Pilih otomatis</option>
-                                                    {PRODUCT_CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
-                                                </select>
-                                            </label>
-                                            <label className="block">
-                                                <span className="mb-2 block text-sm font-semibold text-slate-700">Kelompok produk</span>
-                                                <select
-                                                    value={productGroup}
-                                                    disabled={analysisBusy}
-                                                    onChange={(event) => {
-                                                        const value = event.target.value;
-                                                        setProductGroup(value);
-                                                        setManualOverride(Boolean(value) || Boolean(category));
-                                                    }}
-                                                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-wait disabled:bg-slate-50"
-                                                >
-                                                    <option value="">Pilih otomatis</option>
-                                                    {PRODUCT_GROUPS.map((item) => <option key={item} value={item}>{item}</option>)}
-                                                </select>
-                                            </label>
-                                        </div>
-
-                                        <label className="block">
-                                            <span className="mb-2 block text-sm font-semibold text-slate-700">Nama baku / arti Bahasa Indonesia</span>
-                                            <input
-                                                maxLength={255}
-                                                value={normalizedTerm}
-                                                disabled={analysisBusy}
-                                                onChange={(event) => {
-                                                    setNormalizedTerm(event.target.value);
-                                                    setLearnTerms(true);
-                                                }}
-                                                placeholder="Terisi dari deteksi; bisa dikoreksi"
-                                                className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-wait disabled:bg-slate-50"
-                                            />
-                                            <span className="mt-1 block text-xs text-slate-500">
-                                                Koreksi nama baku akan menjadi bahan belajar kamus untuk produk berikutnya.
-                                            </span>
-                                            {detectedLanguage && (
-                                                <span className="mt-1 block text-xs text-slate-500">Bahasa/istilah terdeteksi: {detectedLanguage}</span>
-                                            )}
-                                        </label>
-
-                                        {analysis && (
-                                            <>
-                                                <p className="text-xs text-blue-800">
-                                                    Tingkat kecocokan: {Math.round((analysis.confidence || 0) * 100)}%
-                                                    {analysis.matched_terms?.length ? ` · Istilah dikenali: ${analysis.matched_terms.join(', ')}` : ''}
-                                                </p>
-                                                {(analysis.needs_review || analysis.ai_reason) && (
-                                                    <p className="mt-1 text-xs text-amber-700">
-                                                        {analysis.needs_review ? 'Perlu dicek manual.' : ''}
-                                                        {analysis.ai_reason ? ` AI (${analysis.ai_provider || '?'}): ${analysis.ai_reason}` : ''}
-                                                    </p>
-                                                )}
-                                            </>
-                                        )}
-                                        {analysisError && <p role="alert" className="text-xs font-medium text-rose-600">{analysisError}</p>}
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-
-                        {error && (
-                            <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
-                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                                <span>{error}</span>
+                                <h2 id="product-editor-title" className="mt-1 font-display text-xl font-extrabold text-[#081633]">
+                                    {product ? 'Edit produk' : 'Produk baru'}
+                                </h2>
                             </div>
-                        )}
-                    </div>
-
-                    <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-7 sm:py-4">
-                        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                             <button
                                 type="button"
                                 onClick={onClose}
                                 disabled={busy}
-                                className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                                aria-label="Tutup form"
+                                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
                             >
-                                Batal
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={busy || analysisBusy || imageEditing || Boolean(imageError) || (selectedImage && !editedImage) || !name.trim()}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#081633] px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                {busy || imageEditing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                                {busy ? 'Menyimpan...' : imageEditing ? 'Memproses gambar...' : product ? 'Simpan perubahan' : 'Tambah produk'}
+                                <X className="h-4 w-4" />
                             </button>
                         </div>
+
+                        <TabList className="mt-4 grid grid-cols-2 gap-1 rounded-2xl border border-slate-200/70 bg-slate-100/90 p-1">
+                            <Tab className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-slate-500 outline-none transition data-[selected]:bg-white data-[selected]:text-[#081633] data-[selected]:shadow-sm focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm">
+                                <Package className="h-3.5 w-3.5 text-blue-600" />
+                                <span>Info Produk</span>
+                            </Tab>
+                            <Tab className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-slate-500 outline-none transition data-[selected]:bg-white data-[selected]:text-[#081633] data-[selected]:shadow-sm focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm">
+                                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                                <span>Deteksi &amp; Kamus</span>
+                                {analysis && (
+                                    <span className="h-2 w-2 rounded-full bg-blue-600" aria-hidden="true" />
+                                )}
+                            </Tab>
+                        </TabList>
                     </div>
-                </form>
+
+                    <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                        <TabPanels className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6">
+                            <TabPanel unmount={false} className="space-y-5 focus:outline-none">
+                                <label className="block">
+                                    <span className="mb-2 block text-sm font-semibold text-slate-700">Nama produk</span>
+                                    <input
+                                        ref={nameInputRef}
+                                        required
+                                        maxLength={255}
+                                        value={name}
+                                        onChange={(event) => {
+                                            setName(event.target.value);
+                                            if (nameError) setNameError('');
+                                        }}
+                                        disabled={analysisBusy}
+                                        placeholder="Contoh: Lunch Box Kraft ..."
+                                        className={`w-full rounded-xl border px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:ring-4 ${
+                                            nameError
+                                                ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/10'
+                                                : 'border-slate-200 focus:border-blue-500 focus:ring-blue-500/10'
+                                        }`}
+                                    />
+                                    {nameError && (
+                                        <span role="alert" className="mt-1.5 block text-xs font-medium text-rose-600">
+                                            {nameError}
+                                        </span>
+                                    )}
+                                </label>
+
+                                <div className="space-y-2.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <label htmlFor="product-category-select" className="text-sm font-semibold text-slate-700">
+                                            Kategori
+                                        </label>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setAddingCategory((prev) => !prev);
+                                                setNewCategoryError('');
+                                                window.setTimeout(() => newCategoryInputRef.current?.focus(), 40);
+                                            }}
+                                            disabled={analysisBusy || busy}
+                                            className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50/80 px-2.5 py-1 text-xs font-bold text-blue-700 transition hover:bg-blue-100 disabled:opacity-50"
+                                        >
+                                            {addingCategory ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                                            {addingCategory ? 'Tutup' : 'Kategori baru'}
+                                        </button>
+                                    </div>
+
+                                    <CategoryCombobox
+                                        value={category}
+                                        categories={categories}
+                                        disabled={analysisBusy || creatingCategory}
+                                        onChange={(nextCategory) => {
+                                            setCategory(nextCategory);
+                                            setManualOverride(Boolean(nextCategory));
+                                        }}
+                                        onQuickCreate={onCreateCategory}
+                                    />
+
+                                    {addingCategory && (
+                                        <div className="rounded-2xl border border-blue-200/90 bg-blue-50/60 p-3">
+                                            <p className="text-xs font-semibold text-[#081633]">
+                                                Tambah kategori ke daftar master
+                                            </p>
+                                            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                                                <input
+                                                    ref={newCategoryInputRef}
+                                                    type="text"
+                                                    maxLength={100}
+                                                    value={newCategoryName}
+                                                    onChange={(event) => {
+                                                        setNewCategoryName(event.target.value);
+                                                        if (newCategoryError) setNewCategoryError('');
+                                                    }}
+                                                    onKeyDown={(event) => {
+                                                        if (event.key === 'Enter') {
+                                                            event.preventDefault();
+                                                            handleCreateInlineCategory();
+                                                        }
+                                                    }}
+                                                    disabled={creatingCategory}
+                                                    placeholder="Contoh: Alat Baking, Botol & Toples..."
+                                                    className="min-w-0 flex-1 rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm text-[#081633] outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={handleCreateInlineCategory}
+                                                    disabled={creatingCategory || !newCategoryName.trim()}
+                                                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                                >
+                                                    {creatingCategory ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                                                    {creatingCategory ? 'Menyimpan...' : 'Simpan kategori'}
+                                                </button>
+                                            </div>
+                                            {newCategoryError ? (
+                                                <p role="alert" className="mt-2 text-xs font-medium text-rose-600">
+                                                    {newCategoryError}
+                                                </p>
+                                            ) : (
+                                                <p className="mt-1.5 text-[11px] text-slate-500">
+                                                    Kategori baru langsung tersimpan di master dan bisa dipakai terus-menerus.
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <label className="block">
+                                    <span className="mb-2 block text-sm font-semibold text-slate-700">Deskripsi / detail produk</span>
+                                    <textarea
+                                        value={description}
+                                        onChange={(event) => setDescription(event.target.value)}
+                                        maxLength={2000}
+                                        rows={3}
+                                        disabled={analysisBusy}
+                                        placeholder="Contoh: Ukuran, bahan, isi per kemasan, atau kegunaan produk."
+                                        className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                                    />
+                                    <span className="mt-1 block text-right text-xs text-slate-400">
+                                        {description.length}/2000 karakter
+                                    </span>
+                                </label>
+
+                                <div>
+                                    <span className="mb-2 block text-sm font-semibold text-slate-700">Gambar produk</span>
+                                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-dashed border-blue-200 bg-slate-50 text-center">
+                                        {previewUrl ? (
+                                            <img src={previewUrl} alt="Pratinjau crop gambar produk" className="h-full w-full object-contain" />
+                                        ) : (
+                                            <span className="flex h-full flex-col items-center justify-center px-6">
+                                                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-blue-700 shadow-sm ring-1 ring-blue-100">
+                                                    <ImagePlus className="h-5 w-5" />
+                                                </span>
+                                                <span className="mt-3 text-sm font-bold text-slate-700">Pilih gambar produk</span>
+                                                <span className="mt-1 text-xs text-slate-500">JPG, PNG, atau WEBP · Maksimal 5 MB</span>
+                                            </span>
+                                        )}
+                                        {imageEditing && (
+                                            <span className="absolute inset-x-3 bottom-3 inline-flex items-center justify-center gap-2 rounded-xl bg-[#081633]/80 px-3 py-2 text-xs font-semibold text-white">
+                                                <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                                                Menyiapkan hasil crop…
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => galleryInputRef.current?.click()}
+                                            disabled={analysisBusy}
+                                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                                        >
+                                            <ImagePlus className="h-4 w-4" />
+                                            Pilih dari galeri
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => cameraInputRef.current?.click()}
+                                            disabled={analysisBusy}
+                                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 sm:hidden"
+                                        >
+                                            <Camera className="h-4 w-4" />
+                                            Ambil foto
+                                        </button>
+                                        {selectedImage && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowImageEditor(true)}
+                                                disabled={imageEditing || analysisBusy}
+                                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
+                                            >
+                                                <Crop className="h-4 w-4" />
+                                                Edit gambar
+                                            </button>
+                                        )}
+                                    </div>
+                                    <input
+                                        ref={galleryInputRef}
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        onChange={handleImageSelection}
+                                        className="sr-only"
+                                    />
+                                    <input
+                                        ref={cameraInputRef}
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        capture="environment"
+                                        onChange={handleImageSelection}
+                                        className="sr-only"
+                                    />
+                                    {product?.image_url && !selectedImage && (
+                                        <p className="mt-2 text-xs text-slate-500">
+                                            Gambar saat ini akan dipakai jika file baru tidak dipilih.
+                                        </p>
+                                    )}
+                                    {imageError && (
+                                        <p role="alert" className="mt-2 text-xs font-medium text-rose-600">{imageError}</p>
+                                    )}
+                                </div>
+                            </TabPanel>
+
+                            <TabPanel unmount={false} className="space-y-5 focus:outline-none">
+                                <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-4">
+                                    <div className="flex items-start gap-3">
+                                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                                            <AlertTriangle className="h-4 w-4" />
+                                        </span>
+                                        <div>
+                                            <p className="text-xs font-bold text-amber-950">
+                                                Catatan akurasi deteksi otomatis
+                                            </p>
+                                            <p className="mt-1 text-xs leading-5 text-amber-900/90">
+                                                Deteksi otomatis menggunakan algoritma kamus &amp; AI yang masih terus dikembangkan sehingga <strong>tidak selalu 100% tepat</strong>. Gunakan hanya sebagai bantuan awal dan periksa kembali kategori sebelum menyimpan.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <p className="text-sm font-bold text-[#081633]">Deteksi kategori dari nama produk</p>
+                                            <p className="mt-1 text-xs leading-5 text-slate-500">
+                                                {name.trim()
+                                                    ? <>Menganalisis: <span className="font-semibold text-slate-700">“{name.trim()}”</span></>
+                                                    : 'Isi nama produk di tab Info Produk terlebih dahulu.'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={analyzeProduct}
+                                        disabled={analysisBusy || imageEditing || !name.trim()}
+                                        className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#081633] px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                                    >
+                                        {analysisBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                                        {analysisBusy ? 'Mendeteksi kategori...' : analysis ? 'Deteksi ulang otomatis' : 'Jalankan deteksi otomatis'}
+                                    </button>
+
+                                    {analysisError && (
+                                        <p role="alert" className="mt-3 text-xs font-medium text-rose-600">{analysisError}</p>
+                                    )}
+
+                                    {analysis && (
+                                        <div className="mt-4 space-y-2 rounded-xl border border-blue-100 bg-white p-3.5">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <span className="text-xs font-semibold text-slate-500">Hasil saran kategori</span>
+                                                <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+                                                    Kecocokan {Math.round((analysis.confidence || 0) * 100)}%
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <p className="font-display text-base font-extrabold text-[#081633]">
+                                                    {analysis.category}
+                                                </p>
+                                                {category !== analysis.category ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setCategory(analysis.category || '');
+                                                            setManualOverride(false);
+                                                        }}
+                                                        className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
+                                                    >
+                                                        Terapkan kategori ini
+                                                    </button>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                                                        <Check className="h-3.5 w-3.5" />
+                                                        Dipakai
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {analysis.matched_terms?.length > 0 && (
+                                                <p className="text-xs text-slate-500">
+                                                    Istilah dikenali: {analysis.matched_terms.join(', ')}
+                                                </p>
+                                            )}
+                                            {(analysis.needs_review || analysis.ai_reason) && (
+                                                <p className="text-xs text-amber-700">
+                                                    {analysis.needs_review ? 'Disarankan dicek manual. ' : ''}
+                                                    {analysis.ai_reason ? `AI (${analysis.ai_provider || '?'}): ${analysis.ai_reason}` : ''}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                            </TabPanel>
+                        </TabPanels>
+
+                        {error && (
+                            <div role="alert" className="mx-5 mb-3 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 sm:mx-7">
+                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                <span>{error}</span>
+                            </div>
+                        )}
+
+                        <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-7 sm:py-4">
+                            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                <button
+                                    type="button"
+                                    onClick={onClose}
+                                    disabled={busy}
+                                    className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={busy || analysisBusy || imageEditing || Boolean(imageError) || (selectedImage && !editedImage)}
+                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#081633] px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {busy || imageEditing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                                    {busy ? 'Menyimpan...' : imageEditing ? 'Memproses gambar...' : product ? 'Simpan perubahan' : 'Tambah produk'}
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </TabGroup>
             </motion.div>
             <AnimatePresence>
                 {showImageEditor && selectedImage && (
@@ -1572,24 +1869,141 @@ function ProductCard({ product, onEdit, onDelete, deleting }) {
     );
 }
 
-function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePassword, deletingId, toast }) {
+function Dashboard({
+    products,
+    categories,
+    onCreateCategory,
+    onUpdateCategory,
+    onDeleteCategory,
+    onCreate,
+    onEdit,
+    onDelete,
+    onLogout,
+    onChangePassword,
+    deletingId,
+    toast,
+    onDismissToast,
+}) {
     const [query, setQuery] = useState('');
+    const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('Semua');
     const [showChangePassword, setShowChangePassword] = useState(false);
+    const [showCategoryManager, setShowCategoryManager] = useState(false);
+    const [activeAdminSection, setActiveAdminSection] = useState('admin-summary');
+    const searchInputRef = useRef(null);
+    const categoryScrollerRef = useRef(null);
+    const [categoryScrollEdges, setCategoryScrollEdges] = useState({ start: false, end: false });
+    const categoryCounts = useMemo(() => {
+        const counts = {};
+        products.forEach((product) => {
+            if (product.category) {
+                counts[product.category] = (counts[product.category] || 0) + 1;
+            }
+        });
+        return counts;
+    }, [products]);
+    const categoryTabs = useMemo(() => {
+        const names = (categories || []).map((item) => item.name).filter(Boolean);
+        const list = names.length ? [...names] : [...DEFAULT_CATEGORIES];
+        products.forEach((product) => {
+            if (product.category && !list.includes(product.category)) {
+                list.push(product.category);
+            }
+        });
+        return ['Semua', ...list];
+    }, [categories, products]);
     const filteredProducts = useMemo(() => {
         const normalized = query.trim().toLocaleLowerCase('id');
-        if (!normalized) return products;
 
-        return products.filter((product) =>
-            `${product.name} ${product.category}`.toLocaleLowerCase('id').includes(normalized)
-        );
-    }, [products, query]);
+        return products.filter((product) => {
+            if (selectedCategoryFilter !== 'Semua' && product.category !== selectedCategoryFilter) {
+                return false;
+            }
+            if (!normalized) return true;
+            return `${product.name} ${product.category}`.toLocaleLowerCase('id').includes(normalized);
+        });
+    }, [products, query, selectedCategoryFilter]);
     const reduceMotion = useReducedMotion();
+
+    useEffect(() => {
+        if (selectedCategoryFilter !== 'Semua' && !categoryTabs.includes(selectedCategoryFilter)) {
+            setSelectedCategoryFilter('Semua');
+        }
+    }, [categoryTabs, selectedCategoryFilter]);
+
+    useEffect(() => {
+        const scroller = categoryScrollerRef.current;
+        if (!scroller) return undefined;
+
+        const updateEdges = () => {
+            const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+            setCategoryScrollEdges({
+                start: scroller.scrollLeft > 4,
+                end: maxScroll - scroller.scrollLeft > 4,
+            });
+        };
+
+        updateEdges();
+        scroller.addEventListener('scroll', updateEdges, { passive: true });
+        let observer;
+        if (typeof ResizeObserver !== 'undefined') {
+            observer = new ResizeObserver(updateEdges);
+            observer.observe(scroller);
+        }
+        return () => {
+            scroller.removeEventListener('scroll', updateEdges);
+            observer?.disconnect();
+        };
+    }, [categoryTabs]);
+
+    useEffect(() => {
+        const sections = ['admin-summary', 'admin-products']
+            .map((id) => document.getElementById(id))
+            .filter(Boolean);
+
+        if (!sections.length) {
+            return undefined;
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                const visible = entries
+                    .filter((entry) => entry.isIntersecting)
+                    .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+
+                if (visible[0]?.target?.id) {
+                    setActiveAdminSection(visible[0].target.id);
+                }
+            },
+            { rootMargin: '-20% 0px -65% 0px', threshold: [0.1, 0.3, 0.6] }
+        );
+
+        sections.forEach((section) => observer.observe(section));
+        return () => observer.disconnect();
+    }, []);
+
+    const navigateToAdminSection = (sectionId) => {
+        const section = document.getElementById(sectionId);
+        if (!section) return;
+
+        setActiveAdminSection(sectionId);
+        section.scrollIntoView({
+            behavior: reduceMotion ? 'auto' : 'smooth',
+            block: 'start',
+        });
+    };
+
+    const focusProductSearch = () => {
+        navigateToAdminSection('admin-products');
+        window.setTimeout(() => {
+            searchInputRef.current?.focus({ preventScroll: true });
+        }, reduceMotion ? 20 : 320);
+    };
 
     return (
         <div className="min-h-screen bg-[#F5F8FC]">
             <header className="sticky top-0 z-30 border-b border-slate-200/75 bg-white">
-                <div className="mx-auto flex h-[72px] max-w-[1480px] items-center justify-between px-4 sm:px-7 lg:px-10">
-                    <div className="flex items-center gap-3">
+                <div className="mx-auto flex h-[68px] max-w-[1480px] items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-7 lg:px-10">
+                    <div className="flex min-w-0 items-center gap-3">
                         <span
                             aria-label="Distributor Sukses Makmur"
                             className="flex flex-col justify-center font-display text-[11px] font-extrabold leading-tight tracking-[0.07em] whitespace-nowrap sm:flex-row sm:gap-[0.3em] sm:text-sm lg:text-[19px]"
@@ -1598,39 +2012,57 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                             <span className="text-[#2563EB]">SUKSES MAKMUR</span>
                         </span>
                     </div>
-                    <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3">
+                        <button
+                            type="button"
+                            onClick={focusProductSearch}
+                            aria-label="Cari produk"
+                            title="Cari produk"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 md:hidden"
+                        >
+                            <Search className="h-4 w-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setShowCategoryManager(true)}
+                            aria-label="Kelola kategori"
+                            title="Kelola kategori"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 md:hidden"
+                        >
+                            <Layers3 className="h-4 w-4" />
+                        </button>
                         <a
                             href="/dsm-admin/preview"
                             title="Landing page hanya bisa dibuka dari admin panel"
                             aria-label="Buka landing page"
-                            className="inline-flex items-center gap-1 rounded-xl px-1.5 py-2 text-[10px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-[#081633] sm:gap-1.5 sm:px-3 sm:text-xs"
+                            className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-[#081633] md:inline-flex"
                         >
-                            <span className="sm:hidden">Landing</span>
-                            <span className="hidden sm:inline">Buka landing page</span>
-                            <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                            <span>Buka landing page</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
                         </a>
                         <button
                             type="button"
                             onClick={() => setShowChangePassword(true)}
                             aria-label="Ubah password"
-                            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 sm:px-3.5"
+                            title="Ubah password"
+                            className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 md:h-auto md:w-auto md:px-3.5 md:py-2"
                         >
-                            <KeyRound className="h-3.5 w-3.5" />
-                            <span className="hidden sm:inline">Ubah password</span>
+                            <KeyRound className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                            <span className="hidden md:inline">Ubah password</span>
                         </button>
                         <button
                             type="button"
                             onClick={onLogout}
-                            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 sm:px-3.5"
+                            className="hidden items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 md:inline-flex"
                         >
                             <LogOut className="h-3.5 w-3.5" />
-                            <span className="hidden sm:inline">Keluar</span>
+                            <span>Keluar</span>
                         </button>
                     </div>
                 </div>
             </header>
 
-            <main className="mx-auto max-w-[1480px] px-4 py-7 sm:px-7 sm:py-10 lg:px-10">
+            <main className="mx-auto max-w-[1480px] px-4 py-7 pb-28 sm:px-7 sm:py-10 sm:pb-28 md:pb-10 lg:px-10">
                 <motion.section
                     initial={reduceMotion ? false : { opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -1687,7 +2119,7 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                     </div>
                 </motion.section>
 
-                <section aria-label="Ringkasan produk" className="mt-6">
+                <section id="admin-summary" aria-label="Ringkasan produk" className="mt-6">
                     <motion.div
                         initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -1731,8 +2163,8 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                     </motion.div>
                 </section>
 
-                <section className="mt-9">
-                    <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <section id="admin-products" className="mt-9">
+                    <div className="mb-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div>
                             <p className="text-xs font-bold uppercase tracking-[0.17em] text-blue-700">Manajemen katalog</p>
                             <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-[#081633]">
@@ -1742,15 +2174,76 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                                 </span>
                             </h2>
                         </div>
-                        <label className="relative block w-full sm:max-w-xs">
-                            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                            <input
-                                value={query}
-                                onChange={(event) => setQuery(event.target.value)}
-                                placeholder="Cari nama atau kategori..."
-                                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
-                            />
-                        </label>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <label className="relative block w-full sm:w-64 lg:w-72">
+                                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                <input
+                                    ref={searchInputRef}
+                                    value={query}
+                                    onChange={(event) => setQuery(event.target.value)}
+                                    placeholder="Cari nama atau kategori..."
+                                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-9 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                                />
+                                {query && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setQuery('')}
+                                        aria-label="Hapus pencarian"
+                                        className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                                    >
+                                        <X className="h-3.5 w-3.5" />
+                                    </button>
+                                )}
+                            </label>
+                            <button
+                                type="button"
+                                onClick={() => setShowCategoryManager(true)}
+                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                            >
+                                <Layers3 className="h-4 w-4 text-blue-600" />
+                                <span>Kelola kategori</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div
+                        ref={categoryScrollerRef}
+                        className={`dsm-chip-scroller mb-5 flex items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+                            categoryScrollEdges.start ? 'has-more-start' : ''
+                        } ${categoryScrollEdges.end ? 'has-more-end' : ''}`}
+                    >
+                        {categoryTabs.map((cat) => {
+                            const active = selectedCategoryFilter === cat;
+                            const count = cat === 'Semua' ? products.length : (categoryCounts[cat] || 0);
+                            return (
+                                <button
+                                    key={cat}
+                                    type="button"
+                                    onClick={(event) => {
+                                        setSelectedCategoryFilter(cat);
+                                        event.currentTarget.scrollIntoView({
+                                            behavior: reduceMotion ? 'auto' : 'smooth',
+                                            block: 'nearest',
+                                            inline: 'nearest',
+                                        });
+                                    }}
+                                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                                        active
+                                            ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
+                                            : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700'
+                                    }`}
+                                >
+                                    <span>{cat}</span>
+                                    <span
+                                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                                            active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                                        }`}
+                                    >
+                                        {count}
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </div>
 
                     {products.length === 0 ? (
@@ -1764,7 +2257,7 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                             </span>
                             <h3 className="mt-4 text-base font-bold text-[#081633]">Belum ada produk</h3>
                             <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-500">
-                                Tambahkan produk pertama. Cukup masukkan nama dan gambar; kategori dibuat otomatis.
+                                Tambahkan produk pertama. Cukup masukkan nama dan gambar; kategori dibuat otomatis atau dipilih sendiri.
                             </p>
                             <button type="button" onClick={onCreate} className="mt-5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700">
                                 Tambah produk
@@ -1772,7 +2265,23 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                         </motion.div>
                     ) : filteredProducts.length === 0 ? (
                         <div className="rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center text-sm text-slate-500">
-                            Tidak ada produk yang cocok dengan “{query}”.
+                            <p>
+                                Tidak ada produk yang cocok
+                                {query ? ` dengan “${query}”` : ''}
+                                {selectedCategoryFilter !== 'Semua' ? ` di kategori “${selectedCategoryFilter}”` : ''}.
+                            </p>
+                            {(query || selectedCategoryFilter !== 'Semua') && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setQuery('');
+                                        setSelectedCategoryFilter('Semua');
+                                    }}
+                                    className="mt-3 inline-flex items-center rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
+                                >
+                                    Reset filter
+                                </button>
+                            )}
                         </div>
                     ) : (
                         <motion.div layout className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
@@ -1792,6 +2301,56 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                 </section>
             </main>
 
+            <nav aria-label="Navigasi admin" className="dsm-admin-bottom-nav md:hidden">
+                <button
+                    type="button"
+                    onClick={() => navigateToAdminSection('admin-summary')}
+                    aria-current={activeAdminSection === 'admin-summary' ? 'location' : undefined}
+                    className={`dsm-admin-bottom-nav__item ${
+                        activeAdminSection === 'admin-summary' ? 'is-active' : ''
+                    }`}
+                >
+                    <Home aria-hidden="true" className="dsm-admin-bottom-nav__icon" />
+                    <span>Ringkasan</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => navigateToAdminSection('admin-products')}
+                    aria-current={activeAdminSection === 'admin-products' ? 'location' : undefined}
+                    className={`dsm-admin-bottom-nav__item ${
+                        activeAdminSection === 'admin-products' ? 'is-active' : ''
+                    }`}
+                >
+                    <Package aria-hidden="true" className="dsm-admin-bottom-nav__icon" />
+                    <span>Produk</span>
+                </button>
+                <motion.button
+                    type="button"
+                    onClick={onCreate}
+                    whileHover={reduceMotion ? undefined : { y: -4, scale: 1.03 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="dsm-admin-bottom-nav__item dsm-admin-bottom-nav__add"
+                >
+                    <Plus aria-hidden="true" className="dsm-admin-bottom-nav__add-icon" />
+                    <span>Tambah</span>
+                </motion.button>
+                <a
+                    href="/dsm-admin/preview"
+                    className="dsm-admin-bottom-nav__item"
+                >
+                    <ArrowUpRight aria-hidden="true" className="dsm-admin-bottom-nav__icon" />
+                    <span>Landing</span>
+                </a>
+                <button
+                    type="button"
+                    onClick={onLogout}
+                    className="dsm-admin-bottom-nav__item"
+                >
+                    <LogOut aria-hidden="true" className="dsm-admin-bottom-nav__icon" />
+                    <span>Keluar</span>
+                </button>
+            </nav>
+
             <AnimatePresence>
                 {toast && (
                     <motion.div
@@ -1799,14 +2358,22 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 8 }}
                         role="status"
-                        className={`fixed bottom-5 right-5 z-[60] flex max-w-[calc(100%-2.5rem)] items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-xl ${
+                        className={`fixed bottom-24 right-4 z-[60] flex max-w-[calc(100%-2rem)] items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-xl md:bottom-5 md:right-5 ${
                             toast.type === 'error'
                                 ? 'border-rose-200 bg-white text-rose-700'
                                 : 'border-emerald-200 bg-white text-emerald-700'
                         }`}
                     >
-                        {toast.type === 'error' ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> : <Check className="mt-0.5 h-4 w-4 shrink-0" />}
-                        {toast.message}
+                        {toast.type === 'error' ? <AlertCircle className="h-4 w-4 shrink-0" /> : <Check className="h-4 w-4 shrink-0" />}
+                        <span>{toast.message}</span>
+                        <button
+                            type="button"
+                            onClick={onDismissToast}
+                            aria-label="Tutup notifikasi"
+                            className="ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                        >
+                            <X className="h-3.5 w-3.5" />
+                        </button>
                     </motion.div>
                 )}
             </AnimatePresence>
@@ -1820,7 +2387,299 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                     />
                 )}
             </AnimatePresence>
+
+            <AnimatePresence>
+                {showCategoryManager && (
+                    <CategoryManagerDialog
+                        key="category-manager"
+                        categories={categories}
+                        onClose={() => setShowCategoryManager(false)}
+                        onCreate={onCreateCategory}
+                        onUpdate={onUpdateCategory}
+                        onDelete={onDeleteCategory}
+                    />
+                )}
+            </AnimatePresence>
         </div>
+    );
+}
+
+function CategoryManagerDialog({ categories, onClose, onCreate, onUpdate, onDelete }) {
+    const [newName, setNewName] = useState('');
+    const [createBusy, setCreateBusy] = useState(false);
+    const [editingId, setEditingId] = useState(null);
+    const [editingName, setEditingName] = useState('');
+    const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+    const [rowBusyId, setRowBusyId] = useState(null);
+    const [error, setError] = useState('');
+    const reduceMotion = useReducedMotion();
+    const isBusy = createBusy || rowBusyId !== null;
+    useModalBehavior(onClose, isBusy);
+
+    const handleCreate = async (event) => {
+        event.preventDefault();
+        const trimmed = newName.trim();
+        if (trimmed.length < 2) {
+            setError('Nama kategori minimal 2 karakter.');
+            return;
+        }
+
+        setCreateBusy(true);
+        setError('');
+        const result = await onCreate(trimmed);
+        setCreateBusy(false);
+
+        if (result.error) {
+            setError(result.error);
+            return;
+        }
+
+        setNewName('');
+    };
+
+    const handleUpdate = async (category) => {
+        const trimmed = editingName.trim();
+        if (trimmed.length < 2) {
+            setError('Nama kategori minimal 2 karakter.');
+            return;
+        }
+
+        setRowBusyId(category.id);
+        setError('');
+        const message = await onUpdate(category, trimmed);
+        setRowBusyId(null);
+
+        if (message) {
+            setError(message);
+            return;
+        }
+
+        setEditingId(null);
+        setEditingName('');
+    };
+
+    const handleDelete = async (category, reassign = false) => {
+        if (category.product_count > 0 && !reassign) {
+            setConfirmDeleteId(category.id);
+            setError('');
+            return;
+        }
+
+        setRowBusyId(category.id);
+        setError('');
+        const message = await onDelete(category, reassign);
+        setRowBusyId(null);
+
+        if (message) {
+            setError(message);
+            return;
+        }
+
+        setConfirmDeleteId(null);
+    };
+
+    return (
+        <motion.div
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget && !isBusy) onClose();
+            }}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4"
+        >
+            <motion.section
+                initial={reduceMotion ? false : { opacity: 0, y: 36, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 44, scale: 0.98 }}
+                transition={reduceMotion ? { duration: 0.12 } : modalSpring}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="category-manager-title"
+                onMouseDown={(event) => event.stopPropagation()}
+                className="flex max-h-[82dvh] w-full max-w-lg flex-col overflow-hidden rounded-[24px] border border-white bg-white shadow-2xl sm:max-h-[min(90dvh,760px)] sm:rounded-3xl"
+            >
+                <div className="shrink-0 border-b border-slate-100 px-5 py-5 sm:px-7">
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-3.5">
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 text-blue-700 ring-1 ring-blue-100">
+                                <Layers3 className="h-5 w-5" />
+                            </span>
+                            <div>
+                                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700">Master kategori</p>
+                                <h2 id="category-manager-title" className="mt-0.5 font-display text-xl font-extrabold text-[#081633]">
+                                    Kelola kategori
+                                </h2>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            disabled={isBusy}
+                            aria-label="Tutup dialog"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                    </div>
+                    <p className="mt-3 text-xs leading-5 text-slate-500 sm:text-sm">
+                        Kategori baru langsung tersimpan di daftar master dan otomatis tampil di katalog landing page.
+                    </p>
+
+                    <form onSubmit={handleCreate} className="mt-4 flex flex-col gap-2 sm:flex-row">
+                        <input
+                            type="text"
+                            maxLength={100}
+                            value={newName}
+                            onChange={(event) => {
+                                setNewName(event.target.value);
+                                if (error) setError('');
+                            }}
+                            disabled={createBusy}
+                            placeholder="Tambah kategori baru (mis. Alat Baking)"
+                            className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#081633] outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                        />
+                        <button
+                            type="submit"
+                            disabled={createBusy || !newName.trim()}
+                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#081633] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {createBusy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                            {createBusy ? 'Menambah...' : 'Tambah'}
+                        </button>
+                    </form>
+
+                    {error && (
+                        <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-700">
+                            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            <span>{error}</span>
+                        </div>
+                    )}
+                </div>
+
+                <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 py-4 sm:px-7">
+                    {categories.map((cat) => {
+                        const isEditing = editingId === cat.id;
+                        const isConfirmingDelete = confirmDeleteId === cat.id;
+                        const isRowBusy = rowBusyId === cat.id;
+
+                        return (
+                            <div
+                                key={cat.id ?? cat.name}
+                                className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3"
+                            >
+                                {isEditing ? (
+                                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                        <input
+                                            type="text"
+                                            maxLength={100}
+                                            value={editingName}
+                                            onChange={(event) => setEditingName(event.target.value)}
+                                            disabled={isRowBusy}
+                                            className="min-w-0 flex-1 rounded-xl border border-blue-300 bg-white px-3 py-2 text-sm text-[#081633] outline-none focus:ring-4 focus:ring-blue-500/10"
+                                        />
+                                        <div className="flex items-center justify-end gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setEditingId(null);
+                                                    setEditingName('');
+                                                }}
+                                                disabled={isRowBusy}
+                                                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                                            >
+                                                Batal
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleUpdate(cat)}
+                                                disabled={isRowBusy || !editingName.trim()}
+                                                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+                                            >
+                                                {isRowBusy && <LoaderCircle className="h-3 w-3 animate-spin" />}
+                                                Simpan
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <span className="truncate text-sm font-bold text-[#081633]">{cat.name}</span>
+                                                <span
+                                                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                                                        cat.is_default
+                                                            ? 'bg-slate-200/80 text-slate-600'
+                                                            : 'bg-blue-100 text-blue-700'
+                                                    }`}
+                                                >
+                                                    {cat.is_default ? 'Bawaan' : 'Kustom'}
+                                                </span>
+                                            </div>
+                                            <p className="mt-0.5 text-xs text-slate-500">
+                                                {cat.product_count ?? 0} produk
+                                            </p>
+                                        </div>
+
+                                        {!cat.is_default && (
+                                            <div className="flex shrink-0 items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setEditingId(cat.id);
+                                                        setEditingName(cat.name);
+                                                        setConfirmDeleteId(null);
+                                                        setError('');
+                                                    }}
+                                                    disabled={isBusy}
+                                                    aria-label={`Ubah nama kategori ${cat.name}`}
+                                                    className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
+                                                >
+                                                    <Pencil className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDelete(cat, false)}
+                                                    disabled={isBusy}
+                                                    aria-label={`Hapus kategori ${cat.name}`}
+                                                    className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                                                >
+                                                    {isRowBusy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {isConfirmingDelete && (
+                                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                                        <span>Pindahkan {cat.product_count} produk ke “Lainnya” &amp; hapus?</span>
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => setConfirmDeleteId(null)}
+                                                disabled={isRowBusy}
+                                                className="rounded-lg border border-amber-200 bg-white px-2.5 py-1 font-semibold text-slate-600"
+                                            >
+                                                Batal
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDelete(cat, true)}
+                                                disabled={isRowBusy}
+                                                className="rounded-lg bg-rose-600 px-2.5 py-1 font-bold text-white hover:bg-rose-700"
+                                            >
+                                                Ya, hapus
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            </motion.section>
+        </motion.div>
     );
 }
 
@@ -2057,6 +2916,7 @@ function AdminApp() {
     const [loginBusy, setLoginBusy] = useState(false);
     const [loginError, setLoginError] = useState('');
     const [products, setProducts] = useState([]);
+    const [categories, setCategories] = useState([]);
     const [listError, setListError] = useState('');
     const [editorProduct, setEditorProduct] = useState(undefined);
     const [saveBusy, setSaveBusy] = useState(false);
@@ -2086,6 +2946,22 @@ function AdminApp() {
         };
     }, []);
 
+    const broadcastCatalogUpdate = () => {
+        try {
+            window.localStorage.setItem('dsm-products-updated', `${Date.now()}-${Math.random()}`);
+        } catch {
+            // Admin list tetap diperbarui meski storage browser dinonaktifkan.
+        }
+    };
+
+    const refreshCatalog = async () => {
+        const response = await axios.get('/dsm-admin/products');
+        setProducts(response.data.data);
+        if (Array.isArray(response.data.categories)) {
+            setCategories(response.data.categories);
+        }
+    };
+
     useEffect(() => {
         if (!authenticated) return undefined;
 
@@ -2095,6 +2971,7 @@ function AdminApp() {
             .then((response) => {
                 if (!cancelled) {
                     setProducts(response.data.data);
+                    setCategories(response.data.categories || []);
                     setListError('');
                 }
             })
@@ -2166,6 +3043,57 @@ function AdminApp() {
         }
     };
 
+    const handleCreateCategory = async (name) => {
+        try {
+            const response = await axios.post('/dsm-admin/categories', { name });
+            const created = response.data.data;
+            await refreshCatalog();
+            broadcastCatalogUpdate();
+            setToast({ type: 'success', message: `Kategori “${created.name}” ditambahkan.` });
+            return { category: created, error: '' };
+        } catch (error) {
+            if (error.response?.status === 401) {
+                setAuthenticated(false);
+                setLoginError(error.response?.data?.message || '');
+            }
+            return { category: null, error: getErrorMessage(error, 'Kategori gagal ditambahkan.') };
+        }
+    };
+
+    const handleUpdateCategory = async (category, name) => {
+        try {
+            const response = await axios.put(`/dsm-admin/categories/${category.id}`, { name });
+            await refreshCatalog();
+            broadcastCatalogUpdate();
+            setToast({ type: 'success', message: `Kategori diperbarui menjadi “${response.data.data.name}”.` });
+            return '';
+        } catch (error) {
+            if (error.response?.status === 401) {
+                setAuthenticated(false);
+                setLoginError(error.response?.data?.message || '');
+            }
+            return getErrorMessage(error, 'Kategori gagal diperbarui.');
+        }
+    };
+
+    const handleDeleteCategory = async (category, reassign = false) => {
+        try {
+            await axios.delete(`/dsm-admin/categories/${category.id}`, {
+                params: reassign ? { reassign: 1 } : undefined,
+            });
+            await refreshCatalog();
+            broadcastCatalogUpdate();
+            setToast({ type: 'success', message: `Kategori “${category.name}” dihapus.` });
+            return '';
+        } catch (error) {
+            if (error.response?.status === 401) {
+                setAuthenticated(false);
+                setLoginError(error.response?.data?.message || '');
+            }
+            return getErrorMessage(error, 'Kategori gagal dihapus.');
+        }
+    };
+
     const openEditor = (product = null) => {
         setSaveError('');
         setEditorProduct(product);
@@ -2186,6 +3114,8 @@ function AdminApp() {
                 setToast({ type: 'success', message: 'Produk baru berhasil ditambahkan.' });
             }
             setEditorProduct(undefined);
+            broadcastCatalogUpdate();
+            refreshCatalog().catch(() => {});
         } catch (error) {
             const message = getErrorMessage(error, 'Produk gagal disimpan. Coba kembali.');
             if (error.response?.status === 401) {
@@ -2216,14 +3146,9 @@ function AdminApp() {
             setProducts((current) => current.filter((item) => item.id !== product.id));
             setToast({ type: 'success', message: 'Produk berhasil dihapus.' });
             setDeleteCandidate(null);
+            broadcastCatalogUpdate();
             try {
-                window.localStorage.setItem('dsm-products-updated', `${Date.now()}-${Math.random()}`);
-            } catch {
-                // Admin list tetap diperbarui meski storage browser dinonaktifkan.
-            }
-            try {
-                const response = await axios.get('/dsm-admin/products');
-                setProducts(response.data.data);
+                await refreshCatalog();
             } catch (refreshError) {
                 if (refreshError.response?.status === 401) {
                     setAuthenticated(false);
@@ -2292,6 +3217,10 @@ function AdminApp() {
             ) : (
                 <Dashboard
                     products={products}
+                    categories={categories}
+                    onCreateCategory={handleCreateCategory}
+                    onUpdateCategory={handleUpdateCategory}
+                    onDeleteCategory={handleDeleteCategory}
                     onCreate={() => openEditor(null)}
                     onEdit={openEditor}
                     onDelete={handleDelete}
@@ -2299,6 +3228,7 @@ function AdminApp() {
                     onChangePassword={handleChangePassword}
                     deletingId={deletingId}
                     toast={toast}
+                    onDismissToast={() => setToast(null)}
                 />
             )}
             <AnimatePresence>
@@ -2306,6 +3236,8 @@ function AdminApp() {
                     <ProductEditor
                         key={editorProduct?.id || 'new-product'}
                         product={editorProduct}
+                        categories={categories}
+                        onCreateCategory={handleCreateCategory}
                         onClose={() => {
                             if (!saveBusy) setEditorProduct(undefined);
                         }}

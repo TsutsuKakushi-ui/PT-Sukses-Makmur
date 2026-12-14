@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Support\MultilingualLexicon;
 use App\Support\ProductIntelligenceService;
 use Illuminate\Http\JsonResponse;
@@ -34,7 +35,10 @@ class AdminProductController extends Controller
             ])
             ->map(fn (Product $product): array => $this->present($product));
 
-        return response()->json(['data' => $products])->header('Cache-Control', 'no-store, private');
+        return response()->json([
+            'data' => $products,
+            'categories' => AdminCategoryController::listWithCounts(),
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function analyze(Request $request, ProductIntelligenceService $intelligence): JsonResponse
@@ -72,9 +76,21 @@ class AdminProductController extends Controller
             $image,
             $image?->getClientOriginalName()
         );
-        $manualOverride = $request->boolean('manual_override');
-        $category = $manualOverride ? ($validated['category'] ?? $analysis['category']) : $analysis['category'];
-        $group = $manualOverride ? ($validated['product_group'] ?? $analysis['product_group']) : $analysis['product_group'];
+        $submittedCategory = isset($validated['category'])
+            ? ProductCategory::normalizeName((string) $validated['category'])
+            : '';
+        $hasSubmittedCategory = $submittedCategory !== '';
+        $category = $hasSubmittedCategory
+            ? ProductCategory::findOrCreateByName($submittedCategory)->name
+            : $analysis['category'];
+        $manualOverride = $request->boolean('manual_override') || $hasSubmittedCategory;
+        $defaultGroup = $category === $analysis['category']
+            ? $analysis['product_group']
+            : Product::defaultGroupForCategory($category);
+        $submittedGroup = isset($validated['product_group']) ? trim((string) $validated['product_group']) : '';
+        $group = $manualOverride
+            ? ($submittedGroup !== '' ? $submittedGroup : $defaultGroup)
+            : $analysis['product_group'];
 
         $product = new Product([
             'name' => $validated['name'],
@@ -134,14 +150,24 @@ class AdminProductController extends Controller
             $product->description = $validated['description'];
         }
         $product->slug = Product::generateUniqueSlug($validated['name'], $product->id);
+        $submittedCategory = isset($validated['category'])
+            ? ProductCategory::normalizeName((string) $validated['category'])
+            : '';
+        $hasSubmittedCategory = $submittedCategory !== '';
         $manualOverride = $request->has('manual_override')
             ? $request->boolean('manual_override')
-            : $product->manual_override;
-        $category = $manualOverride
-            ? ($validated['category'] ?? $product->category)
-            : $analysis['category'];
+            : ($hasSubmittedCategory || $product->manual_override);
+        if ($hasSubmittedCategory) {
+            $category = ProductCategory::findOrCreateByName($submittedCategory)->name;
+        } else {
+            $category = $manualOverride ? $product->category : $analysis['category'];
+        }
+        $submittedGroup = isset($validated['product_group']) ? trim((string) $validated['product_group']) : '';
+        $defaultGroup = $category === $analysis['category']
+            ? $analysis['product_group']
+            : Product::defaultGroupForCategory($category);
         $group = $manualOverride
-            ? ($validated['product_group'] ?? $product->product_group ?? $analysis['product_group'])
+            ? ($submittedGroup !== '' ? $submittedGroup : ($product->product_group ?? $defaultGroup))
             : $analysis['product_group'];
         $product->category = $category;
         $product->normalized_term = $validated['normalized_term'] ?? $analysis['normalized_term'];
@@ -181,7 +207,7 @@ class AdminProductController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'category' => ['nullable', 'string', 'in:'.implode(',', Product::CATEGORIES)],
+            'category' => ['nullable', 'string', 'max:100', 'not_regex:/^semua$/i'],
             'product_group' => ['nullable', 'string', 'max:100'],
             'normalized_term' => ['nullable', 'string', 'max:255'],
             'manual_override' => ['sometimes', 'boolean'],

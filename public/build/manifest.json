@@ -1,25 +1,25 @@
 {
-  "_vendor-motion-DHM9k6Hb.js": {
-    "file": "assets/vendor-motion-DHM9k6Hb.js",
+  "_vendor-motion-Cz7R3DLL.js": {
+    "file": "assets/vendor-motion-Cz7R3DLL.js",
     "name": "vendor-motion"
   },
-  "_vendor-react-BIT1FRyr.js": {
-    "file": "assets/vendor-react-BIT1FRyr.js",
+  "_vendor-react-C3pm1c15.js": {
+    "file": "assets/vendor-react-C3pm1c15.js",
     "name": "vendor-react",
     "imports": [
-      "_vendor-motion-DHM9k6Hb.js"
+      "_vendor-motion-Cz7R3DLL.js"
     ]
   },
-  "_x-Cj5-UJZm.js": {
-    "file": "assets/x-Cj5-UJZm.js",
+  "_x-DD9uUqxU.js": {
+    "file": "assets/x-DD9uUqxU.js",
     "name": "x",
     "imports": [
-      "_vendor-motion-DHM9k6Hb.js",
-      "_vendor-react-BIT1FRyr.js"
+      "_vendor-motion-Cz7R3DLL.js",
+      "_vendor-react-C3pm1c15.js"
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CQzAr-h7.css",
+    "file": "assets/app-zutUUmW5.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -28,25 +28,25 @@
     ]
   },
   "resources/js/admin.jsx": {
-    "file": "assets/admin-CVrMgyNr.js",
+    "file": "assets/admin-nZM_ReE7.js",
     "name": "admin",
     "src": "resources/js/admin.jsx",
     "isEntry": true,
     "imports": [
-      "_vendor-motion-DHM9k6Hb.js",
-      "_x-Cj5-UJZm.js",
-      "_vendor-react-BIT1FRyr.js"
+      "_vendor-motion-Cz7R3DLL.js",
+      "_x-DD9uUqxU.js",
+      "_vendor-react-C3pm1c15.js"
     ]
   },
   "resources/js/main.jsx": {
-    "file": "assets/main-BshBeUjX.js",
+    "file": "assets/main-BfI61woq.js",
     "name": "main",
     "src": "resources/js/main.jsx",
     "isEntry": true,
     "imports": [
-      "_vendor-motion-DHM9k6Hb.js",
-      "_x-Cj5-UJZm.js",
-      "_vendor-react-BIT1FRyr.js"
+      "_vendor-motion-Cz7R3DLL.js",
+      "_x-DD9uUqxU.js",
+      "_vendor-react-C3pm1c15.js"
     ]
   }
 }

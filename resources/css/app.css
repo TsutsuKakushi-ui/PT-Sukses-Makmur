@@ -169,6 +169,157 @@
     color: #15803d;
 }
 
+.dsm-admin-bottom-nav {
+    position: fixed;
+    z-index: 40;
+    right: 16px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 16px;
+    display: flex;
+    max-width: 500px;
+    min-height: 66px;
+    margin-inline: auto;
+    align-items: center;
+    justify-content: space-around;
+    gap: 3px;
+    padding: 6px;
+    border: 1px solid rgba(226, 232, 240, 0.92);
+    border-radius: 21px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow:
+        0 16px 40px -16px rgba(8, 22, 51, 0.26),
+        0 4px 12px -6px rgba(8, 22, 51, 0.1);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
+.dsm-admin-bottom-nav__item {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 50px;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 0;
+    border-radius: 15px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    font: inherit;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color 180ms ease,
+        color 180ms ease,
+        transform 180ms ease;
+}
+
+.dsm-admin-bottom-nav__item:active {
+    transform: scale(0.94);
+}
+
+.dsm-admin-bottom-nav__item.is-active {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.dsm-admin-bottom-nav__item.is-active::after {
+    position: absolute;
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #2563eb;
+    content: '';
+}
+
+.dsm-admin-bottom-nav__icon {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.9;
+}
+
+.dsm-admin-bottom-nav__add {
+    z-index: 1;
+    top: -7px;
+    min-height: 60px;
+    flex: 1.08;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 19px;
+    background: linear-gradient(145deg, #40b7ff 0%, #2676ff 48%, #0755e8 100%);
+    box-shadow:
+        0 12px 24px -8px rgba(37, 99, 235, 0.52),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    color: #fff;
+    font-size: 10px;
+}
+
+.dsm-admin-bottom-nav__add::after {
+    position: absolute;
+    inset: -4px;
+    z-index: -1;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    border-radius: 22px;
+    content: '';
+    animation: dsm-admin-nav-ring 2.8s ease-out infinite;
+}
+
+.dsm-admin-bottom-nav__add-icon {
+    width: 23px;
+    height: 23px;
+    stroke-width: 2.3;
+}
+
+#admin-summary,
+#admin-products {
+    scroll-margin-top: 88px;
+}
+
+@media (max-width: 767px) {
+    html:has(.dsm-admin-bottom-nav),
+    html:has(.dsm-mobile-bottom-nav) {
+        scroll-padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@property --dsm-fade-start {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --dsm-fade-end {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+.dsm-chip-scroller {
+    --dsm-fade-size: 2.25rem;
+    --dsm-fade-start: 0px;
+    --dsm-fade-end: 0px;
+    scroll-padding-inline: var(--dsm-fade-size);
+    -webkit-mask-image:
+        linear-gradient(to right, transparent, #000 var(--dsm-fade-start), #000 calc(100% - var(--dsm-fade-end)), transparent);
+    mask-image:
+        linear-gradient(to right, transparent, #000 var(--dsm-fade-start), #000 calc(100% - var(--dsm-fade-end)), transparent);
+    transition: --dsm-fade-start 180ms ease, --dsm-fade-end 180ms ease;
+}
+
+.dsm-chip-scroller.has-more-start {
+    --dsm-fade-start: var(--dsm-fade-size);
+}
+
+.dsm-chip-scroller.has-more-end {
+    --dsm-fade-end: var(--dsm-fade-size);
+}
+
 .dsm-admin-hero-shade {
     background-image: linear-gradient(
         90deg,
@@ -275,10 +426,31 @@
     .dsm-mobile-bottom-nav__admin {
         font-size: 10px;
     }
+
+    .dsm-admin-bottom-nav {
+        right: 10px;
+        left: 10px;
+        gap: 1px;
+        padding: 5px;
+    }
+
+    .dsm-admin-bottom-nav__item {
+        font-size: 8px;
+    }
+
+    .dsm-admin-bottom-nav__add {
+        gap: 2px;
+    }
+
+    .dsm-admin-bottom-nav__add-icon {
+        width: 19px;
+        height: 19px;
+    }
 }
 
 @media (min-width: 768px) {
-    .dsm-mobile-bottom-nav {
+    .dsm-mobile-bottom-nav,
+    .dsm-admin-bottom-nav {
         display: none;
     }
 }
