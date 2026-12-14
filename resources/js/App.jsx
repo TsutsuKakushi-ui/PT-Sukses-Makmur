@@ -132,7 +132,7 @@ export default function App() {
                 />
 
                 {/* Spacer atas setinggi header fixed (36px top bar + 72px navbar) agar nol layout shift */}
-                <main className="relative z-10 flex-1 pt-[100px] sm:pt-[108px]">
+                <main className="relative z-10 flex-1 pt-[100px] pb-28 sm:pt-[108px] md:pb-0">
                     <HeroSection onExploreCatalog={() => handleNavigate('katalog-pertama')} />
 
                     <TrustHighlightsBar />

@@ -93,6 +93,196 @@
     transform: scaleX(1);
 }
 
+.dsm-mobile-bottom-nav {
+    position: fixed;
+    z-index: 80;
+    right: 16px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 16px;
+    display: flex;
+    max-width: 500px;
+    min-height: 68px;
+    margin-inline: auto;
+    align-items: center;
+    justify-content: space-around;
+    gap: 4px;
+    padding: 7px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow:
+        0 16px 40px -16px rgba(8, 22, 51, 0.28),
+        0 4px 12px -6px rgba(8, 22, 51, 0.12);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
+.dsm-mobile-bottom-nav__item {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 16px;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color 180ms ease,
+        color 180ms ease,
+        transform 180ms ease;
+}
+
+.dsm-mobile-bottom-nav__item:active {
+    transform: scale(0.94);
+}
+
+.dsm-mobile-bottom-nav__icon {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.9;
+}
+
+.dsm-mobile-bottom-nav__item.is-active {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.dsm-mobile-bottom-nav__item.is-active::after {
+    position: absolute;
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #2563eb;
+    content: '';
+}
+
+.dsm-mobile-bottom-nav__contact {
+    color: #15803d;
+}
+
+.dsm-admin-hero-shade {
+    background-image: linear-gradient(
+        90deg,
+        #081633 0%,
+        rgba(8, 22, 51, 0.96) 38%,
+        rgba(8, 22, 51, 0.82) 70%,
+        rgba(8, 22, 51, 0.56) 100%
+    );
+}
+
+@media (min-width: 640px) {
+    .dsm-admin-hero-shade {
+        background-image: linear-gradient(
+            90deg,
+            #081633 0%,
+            rgba(8, 22, 51, 0.94) 27%,
+            rgba(8, 22, 51, 0.62) 46%,
+            rgba(8, 22, 51, 0) 68%
+        );
+    }
+}
+
+.dsm-mobile-bottom-nav--admin {
+    min-height: 64px;
+    overflow: visible;
+    padding: 5px 7px;
+}
+
+.dsm-mobile-bottom-nav--admin::before {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    width: 104px;
+    height: 14px;
+    transform: translateX(-50%);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-bottom: 0;
+    border-radius: 999px 999px 0 0;
+    background: rgba(255, 255, 255, 0.94);
+    content: '';
+}
+
+.dsm-mobile-bottom-nav__admin {
+    z-index: 1;
+    flex: 1.55;
+    min-height: 62px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 20px;
+    background: linear-gradient(145deg, #40b7ff 0%, #2676ff 48%, #0755e8 100%);
+    box-shadow:
+        0 14px 28px -8px rgba(37, 99, 235, 0.58),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    color: #fff;
+    font-size: 10px;
+    animation: dsm-admin-nav-glow 2.8s ease-in-out infinite;
+}
+
+.dsm-mobile-bottom-nav__admin::after {
+    position: absolute;
+    inset: -5px;
+    z-index: -1;
+    border: 1px solid rgba(59, 130, 246, 0.24);
+    border-radius: 24px;
+    content: '';
+    animation: dsm-admin-nav-ring 2.8s ease-out infinite;
+}
+
+.dsm-mobile-bottom-nav__admin-icon {
+    width: 24px;
+    height: 24px;
+    stroke-width: 2;
+}
+
+@keyframes dsm-admin-nav-glow {
+    0%,
+    100% {
+        box-shadow:
+            0 12px 24px -8px rgba(37, 99, 235, 0.48),
+            inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+    50% {
+        box-shadow:
+            0 17px 32px -7px rgba(37, 99, 235, 0.68),
+            inset 0 1px 0 rgba(255, 255, 255, 0.58);
+    }
+}
+
+@keyframes dsm-admin-nav-ring {
+    0% {
+        opacity: 0.7;
+        transform: scale(0.96);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+}
+
+@media (max-width: 359px) {
+    .dsm-mobile-bottom-nav--admin .dsm-mobile-bottom-nav__item {
+        font-size: 9px;
+    }
+
+    .dsm-mobile-bottom-nav__admin {
+        font-size: 10px;
+    }
+}
+
+@media (min-width: 768px) {
+    .dsm-mobile-bottom-nav {
+        display: none;
+    }
+}
+
 /* Transisi tinggi halus 300ms untuk accordion FAQ */
 .dsm-accordion-content {
     display: grid;

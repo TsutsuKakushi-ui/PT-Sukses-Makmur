@@ -1638,7 +1638,7 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                     className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-r from-[#081633] via-[#10295B] to-[#1D4ED8] px-6 py-7 text-white shadow-xl shadow-blue-950/10 sm:px-9 sm:py-9"
                 >
                     <RepeatingStorePattern
-                        className="absolute inset-0 z-0 h-full w-full text-blue-100 opacity-35"
+                        className="absolute inset-0 z-0 h-full w-full text-blue-100 opacity-20 sm:opacity-35"
                         style={{
                             maskImage:
                                 'linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.02) 18%, rgba(0,0,0,0.10) 27%, rgba(0,0,0,0.56) 52%, rgba(0,0,0,0.92) 78%, #000 100%)',
@@ -1648,18 +1648,14 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                     />
                     <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 z-10"
-                        style={{
-                            backgroundImage:
-                                'linear-gradient(90deg, #081633 0%, rgba(8,22,51,0.94) 27%, rgba(8,22,51,0.62) 46%, rgba(8,22,51,0) 68%)',
-                        }}
+                        className="dsm-admin-hero-shade pointer-events-none absolute inset-0 z-10"
                     />
                     <motion.div
                         initial={reduceMotion ? false : { opacity: 0, x: 16 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: 0.75, delay: 0.12, ease }}
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-[52%] items-end justify-end opacity-15 sm:w-[65%] sm:opacity-55 lg:w-[70%] lg:opacity-75"
+                        className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-[40%] items-end justify-end opacity-15 sm:w-[65%] sm:opacity-55 lg:w-[70%] lg:opacity-75"
                     >
                         <img
                             src="/images/admin-retail-store.svg"
@@ -1676,8 +1672,8 @@ function Dashboard({ products, onCreate, onEdit, onDelete, onLogout, onChangePas
                             <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
                                 Selamat bekerja.
                             </h1>
-                            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100/80">
-                                Kelola tampilan produk untuk katalog Sukses Makmur. Kategori akan dikenali otomatis dari nama produk.
+                            <p className="mt-2 max-w-md text-sm leading-6 text-blue-100/90">
+                                Kelola katalog Sukses Makmur. Kategori otomatis dikenali dari nama produk.
                             </p>
                         </div>
                         <button

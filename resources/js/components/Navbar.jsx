@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, MessageCircle, Phone, ShieldCheck, X } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ClipboardList, Home, MessageCircle, Package, ShieldCheck } from 'lucide-react';
 import { ANNOUNCEMENT_ITEMS, DSM_CONTACT, NAV_LINKS } from '../constants/dsm';
 import { usePrefersReducedMotion } from '../hooks/useMotionPreferences';
 
 const DSM_EASE = [0.22, 1, 0.36, 1];
 
 export default function Navbar({ activeSection = 'beranda', onNavigate, adminAuthenticated = false }) {
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
     const [hideTopBar, setHideTopBar] = useState(false);
     const reducedMotion = usePrefersReducedMotion();
@@ -47,30 +46,8 @@ export default function Navbar({ activeSection = 'beranda', onNavigate, adminAut
         };
     }, []);
 
-    useEffect(() => {
-        if (!mobileMenuOpen) {
-            return undefined;
-        }
-
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-
-        const handleKeyDown = (event) => {
-            if (event.key === 'Escape') {
-                setMobileMenuOpen(false);
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => {
-            document.body.style.overflow = previousOverflow;
-            window.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [mobileMenuOpen]);
-
     const handleNavClick = (event, item) => {
         event.preventDefault();
-        setMobileMenuOpen(false);
 
         if (onNavigate) {
             onNavigate(item.id);
@@ -216,24 +193,6 @@ export default function Navbar({ activeSection = 'beranda', onNavigate, adminAut
                                         <MessageCircle className="w-4 h-4 stroke-[2.2] shrink-0" />
                                         <span>Hubungi Kami</span>
                                     </a>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setMobileMenuOpen((prev) => !prev)}
-                                        aria-expanded={mobileMenuOpen}
-                                        aria-label={
-                                            mobileMenuOpen
-                                                ? 'Tutup menu navigasi'
-                                                : 'Buka menu navigasi'
-                                        }
-                                        className="md:hidden inline-flex items-center justify-center p-2.5 rounded-xl text-slate-700 hover:text-[#081633] hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
-                                    >
-                                        {mobileMenuOpen ? (
-                                            <X className="w-5 h-5" />
-                                        ) : (
-                                            <Menu className="w-5 h-5" />
-                                        )}
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -241,125 +200,93 @@ export default function Navbar({ activeSection = 'beranda', onNavigate, adminAut
                 </motion.div>
             </header>
 
-            {/* Mobile Side Navigation Drawer (slide dari samping kanan) */}
-            <AnimatePresence>
-                {mobileMenuOpen && (
-                    <>
-                        <motion.div
-                            initial={reducedMotion ? false : { opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: reducedMotion ? 0.1 : 0.2, ease: DSM_EASE }}
-                            onClick={() => setMobileMenuOpen(false)}
-                            aria-hidden="true"
-                            className="fixed inset-0 z-[60] bg-[#081633]/45 backdrop-blur-xs md:hidden"
-                        />
+            <nav
+                aria-label="Navigasi mobile"
+                className={`dsm-mobile-bottom-nav md:hidden ${
+                    adminAuthenticated ? 'dsm-mobile-bottom-nav--admin' : ''
+                }`}
+            >
+                {NAV_LINKS.map((item) => {
+                    const isActive = activeSection === item.id;
+                    const Icon =
+                        item.id === 'beranda'
+                            ? Home
+                            : item.id === 'katalog'
+                              ? Package
+                              : ClipboardList;
 
-                        <motion.aside
-                            role="dialog"
-                            aria-modal="true"
-                            aria-label="Menu navigasi mobile"
-                            initial={reducedMotion ? false : { x: '100%' }}
-                            animate={{ x: 0 }}
-                            exit={reducedMotion ? { opacity: 0 } : { x: '100%' }}
-                            transition={
-                                reducedMotion
-                                    ? { duration: 0.1 }
-                                    : { type: 'spring', stiffness: 360, damping: 34, mass: 0.8 }
-                            }
-                            className="fixed top-0 right-0 bottom-0 z-[70] flex w-[min(88vw,360px)] flex-col rounded-l-[28px] border-l border-slate-200 bg-white shadow-2xl md:hidden"
-                        >
-                            <div className="px-5 h-[72px] border-b border-slate-100 flex items-center justify-between shrink-0">
-                                <div className="font-display text-[17px] font-extrabold tracking-[0.07em] leading-tight whitespace-nowrap">
-                                    <span className="text-[#081633]">DISTRIBUTOR</span>{' '}
-                                    <span className="text-[#2563EB]">SUKSES MAKMUR</span>
-                                </div>
+                    return (
+                        <React.Fragment key={item.id}>
+                            <a
+                                href={item.href}
+                                onClick={(event) => handleNavClick(event, item)}
+                                aria-current={isActive ? 'location' : undefined}
+                                className={`dsm-mobile-bottom-nav__item ${
+                                    isActive ? 'is-active' : ''
+                                }`}
+                            >
+                                <Icon aria-hidden="true" className="dsm-mobile-bottom-nav__icon" />
+                                <span>
+                                    {item.id === 'cara-pesan'
+                                        ? 'Pesan'
+                                        : item.id === 'katalog'
+                                          ? 'Katalog'
+                                          : item.label}
+                                </span>
+                            </a>
 
-                                <button
-                                    type="button"
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    aria-label="Tutup menu navigasi"
-                                    className="inline-flex items-center justify-center p-2 rounded-xl text-slate-600 hover:text-[#081633] hover:bg-slate-100 transition-colors cursor-pointer"
+                            {adminAuthenticated && item.id === 'katalog' && (
+                                <motion.a
+                                    href="/dsm-admin"
+                                    onClick={(event) => {
+                                        event.preventDefault();
+                                        window.location.replace('/dsm-admin');
+                                    }}
+                                    aria-label="Buka Admin Panel"
+                                    title="Buka Admin Panel"
+                                    initial={
+                                        reducedMotion
+                                            ? false
+                                            : { opacity: 0, y: 12, scale: 0.9 }
+                                    }
+                                    animate={{ opacity: 1, y: -8, scale: 1 }}
+                                    transition={
+                                        reducedMotion
+                                            ? { duration: 0.12 }
+                                            : {
+                                                  type: 'spring',
+                                                  stiffness: 420,
+                                                  damping: 26,
+                                                  mass: 0.65,
+                                              }
+                                    }
+                                    whileHover={reducedMotion ? undefined : { y: -11, scale: 1.03 }}
+                                    whileTap={{ scale: 0.95 }}
+                                    className="dsm-mobile-bottom-nav__item dsm-mobile-bottom-nav__admin"
                                 >
-                                    <X className="w-5 h-5" />
-                                </button>
-                            </div>
+                                    <ShieldCheck
+                                        aria-hidden="true"
+                                        className="dsm-mobile-bottom-nav__admin-icon"
+                                    />
+                                    <span>Admin Panel</span>
+                                </motion.a>
+                            )}
+                        </React.Fragment>
+                    );
+                })}
 
-                            <div className="flex-1 overflow-y-auto px-4 py-5 space-y-1.5">
-                                <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                                    Navigasi
-                                </p>
-                                {NAV_LINKS.map((item) => {
-                                    const isActive = activeSection === item.id;
-                                    return (
-                                        <a
-                                            key={item.id}
-                                            href={item.href}
-                                            onClick={(e) => handleNavClick(e, item)}
-                                            className={`flex items-center justify-between px-3.5 py-3 rounded-xl text-sm transition-colors ${
-                                                isActive
-                                                    ? 'bg-blue-50 text-[#081633] font-semibold border border-blue-100'
-                                                    : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-[#081633]'
-                                            }`}
-                                        >
-                                            <span>{item.label}</span>
-                                            {isActive && (
-                                                <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
-                                            )}
-                                        </a>
-                                    );
-                                })}
+                <a
+                    href={DSM_CONTACT.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Hubungi kami melalui WhatsApp"
+                    className="dsm-mobile-bottom-nav__item dsm-mobile-bottom-nav__contact"
+                >
+                    <MessageCircle aria-hidden="true" className="dsm-mobile-bottom-nav__icon" />
+                    <span>WhatsApp</span>
+                </a>
 
-                                {adminAuthenticated && (
-                                    <a
-                                        href="/dsm-admin"
-                                        onClick={(event) => {
-                                            event.preventDefault();
-                                            window.location.replace('/dsm-admin');
-                                        }}
-                                        className="flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-[#2563EB] bg-blue-50 border border-blue-100 hover:bg-blue-100 transition-colors"
-                                    >
-                                        <span className="inline-flex items-center gap-2">
-                                            <ShieldCheck className="w-4 h-4" />
-                                            Admin Panel
-                                        </span>
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">
-                                            Kelola
-                                        </span>
-                                    </a>
-                                )}
-
-                                <div className="mt-6 mx-1 p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
-                                    <div className="flex items-center gap-2 text-xs font-semibold text-[#081633]">
-                                        <span className="dsm-live-dot w-2 h-2 rounded-full bg-emerald-400" />
-                                        <span>Layanan Distributor DSM</span>
-                                    </div>
-                                    <p className="text-xs text-slate-500 leading-relaxed">
-                                        Harga distributor langsung, MOQ fleksibel, dan respon cepat
-                                        kurang dari 5 menit.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="p-4 border-t border-slate-100 bg-slate-50/60 shrink-0">
-                                <a
-                                    href={DSM_CONTACT.whatsappUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="w-full inline-flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-sm shadow-blue-600/20 transition-colors"
-                                >
-                                    <MessageCircle className="w-4 h-4 stroke-[2.2]" />
-                                    <span>Hubungi Kami</span>
-                                    <span className="text-blue-100 font-normal inline-flex items-center gap-1 ml-1">
-                                        <Phone className="w-3.5 h-3.5" />
-                                        {DSM_CONTACT.phoneDisplay}
-                                    </span>
-                                </a>
-                            </div>
-                        </motion.aside>
-                    </>
-                )}
-            </AnimatePresence>
+            </nav>
         </>
     );
 }
