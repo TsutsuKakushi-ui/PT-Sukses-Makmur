@@ -1,5 +1,5 @@
 import './bootstrap';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import axios from 'axios';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -21,8 +21,10 @@ import {
     AlertTriangle,
     ArrowLeft,
     ArrowUpRight,
+    BarChart3,
     Boxes,
     Camera,
+    CalendarDays,
     ChevronsUpDown,
     Crop,
     Eye,
@@ -50,6 +52,7 @@ import {
     ShieldCheck,
     Sparkles,
     Trash2,
+    Users,
     X,
 } from 'lucide-react';
 
@@ -2908,8 +2911,245 @@ function DeleteProductDialog({ product, onClose, onConfirm, busy, error }) {
     );
 }
 
+function AdminAnalyticsDashboard() {
+    const [analytics, setAnalytics] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const reduceMotion = useReducedMotion();
+
+    const loadAnalytics = useCallback(async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const response = await axios.get('/dsm-admin/insights/data');
+            setAnalytics(response.data);
+        } catch (requestError) {
+            setError(getErrorMessage(requestError, 'Data pantauan gagal dimuat.'));
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadAnalytics();
+    }, [loadAnalytics]);
+
+    const numberFormat = new Intl.NumberFormat('id-ID');
+    const stats = analytics
+        ? [
+              {
+                  label: 'Sesi unik hari ini',
+                  value: analytics.today.unique_visitors,
+                  detail: 'Dihitung sekali per sesi setiap hari',
+                  Icon: Users,
+                  color: 'text-blue-700 bg-blue-50',
+              },
+              {
+                  label: 'Page views hari ini',
+                  value: analytics.today.page_views,
+                  detail: 'Jumlah halaman utama berhasil dimuat',
+                  Icon: Eye,
+                  color: 'text-indigo-700 bg-indigo-50',
+              },
+              {
+                  label: 'Sesi unik · 7 hari',
+                  value: analytics.last_7_days.unique_visitors,
+                  detail: 'Akumulasi sesi unik per hari',
+                  Icon: CalendarDays,
+                  color: 'text-violet-700 bg-violet-50',
+              },
+              {
+                  label: 'Page views · 7 hari',
+                  value: analytics.last_7_days.page_views,
+                  detail: 'Jumlah pemuatan halaman utama',
+                  Icon: BarChart3,
+                  color: 'text-emerald-700 bg-emerald-50',
+              },
+              {
+                  label: 'Sesi unik · 30 hari',
+                  value: analytics.last_30_days.unique_visitors,
+                  detail: 'Akumulasi sesi unik per hari',
+                  Icon: Users,
+                  color: 'text-cyan-700 bg-cyan-50',
+              },
+              {
+                  label: 'Page views · 30 hari',
+                  value: analytics.last_30_days.page_views,
+                  detail: 'Jumlah pemuatan halaman utama',
+                  Icon: BarChart3,
+                  color: 'text-amber-700 bg-amber-50',
+              },
+          ]
+        : [];
+    const maxPageViews = Math.max(1, ...(analytics?.daily || []).map((day) => day.page_views));
+    const formatDate = (date) =>
+        new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(
+            new Date(`${date}T00:00:00`)
+        );
+
+    return (
+        <main className="min-h-screen bg-[#F5F8FC] px-4 py-6 pb-10 sm:px-7 sm:py-9 lg:px-10">
+            <div className="mx-auto max-w-6xl">
+                <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
+                    <a
+                        href="/dsm-admin"
+                        className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-blue-200 hover:text-blue-700"
+                    >
+                        <ArrowLeft className="h-4 w-4" />
+                        Kembali ke admin
+                    </a>
+                    <div className="flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Pantauan privat
+                    </div>
+                </header>
+
+                <motion.section
+                    initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, ease }}
+                    className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
+                >
+                    <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">
+                            Analitik landing page
+                        </p>
+                        <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-[#081633] sm:text-4xl">
+                            Pantauan pengunjung
+                        </h1>
+                        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+                            Statistik halaman utama. Pengunjung unik dihitung per sesi dan per hari;
+                            tidak menyimpan IP, nama, atau data perangkat.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={loadAnalytics}
+                        disabled={loading}
+                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-blue-200 hover:text-blue-700 disabled:cursor-wait disabled:opacity-60"
+                    >
+                        <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                        Muat ulang
+                    </button>
+                </motion.section>
+
+                {error && (
+                    <div
+                        role="alert"
+                        className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700"
+                    >
+                        <span>{error}</span>
+                        <button
+                            type="button"
+                            onClick={loadAnalytics}
+                            className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold"
+                        >
+                            Coba lagi
+                        </button>
+                    </div>
+                )}
+
+                <section aria-label="Ringkasan kunjungan" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {stats.map(({ label, value, detail, Icon, color }) => (
+                        <motion.article
+                            key={label}
+                            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.3, ease }}
+                            className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5"
+                        >
+                            <div className="flex items-start justify-between gap-3">
+                                <div>
+                                    <p className="text-xs font-semibold text-slate-500">{label}</p>
+                                    <p className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#081633] tabular-nums">
+                                        {loading ? '—' : numberFormat.format(value)}
+                                    </p>
+                                </div>
+                                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${color}`}>
+                                    <Icon className="h-5 w-5" />
+                                </span>
+                            </div>
+                            <p className="mt-3 text-[11px] leading-5 text-slate-400">{detail}</p>
+                        </motion.article>
+                    ))}
+                </section>
+
+                <section className="mt-5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
+                    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 className="font-display text-lg font-extrabold text-[#081633]">
+                                Tren 30 hari
+                            </h2>
+                            <p className="mt-1 text-xs text-slate-500">
+                                Perbandingan page views dan sesi unik setiap hari
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-4 text-[11px] font-semibold text-slate-500">
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
+                                Views
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="h-2.5 w-2.5 rounded-sm bg-cyan-400" />
+                                Sesi unik
+                            </span>
+                        </div>
+                    </div>
+
+                    {loading && !analytics ? (
+                        <div className="flex h-48 items-center justify-center gap-2 text-sm font-semibold text-slate-400">
+                            <RefreshCw className="h-4 w-4 animate-spin" />
+                            Memuat statistik...
+                        </div>
+                    ) : (
+                        <div>
+                            <div
+                                role="img"
+                                aria-label="Grafik kunjungan landing page selama 30 hari"
+                                className="flex h-44 items-end gap-1 border-b border-slate-200 px-1"
+                            >
+                                {analytics?.daily.map((day) => {
+                                    const viewsHeight = (day.page_views / maxPageViews) * 100;
+                                    const visitorsHeight = (day.unique_visitors / maxPageViews) * 100;
+
+                                    return (
+                                        <div
+                                            key={day.date}
+                                            title={`${formatDate(day.date)}: ${numberFormat.format(day.page_views)} views, ${numberFormat.format(day.unique_visitors)} sesi unik`}
+                                            className="group flex h-full min-w-0 flex-1 items-end justify-center gap-0.5"
+                                        >
+                                            <span
+                                                className="w-[42%] min-w-[2px] rounded-t-sm bg-blue-600 transition-[height] duration-500 group-hover:bg-blue-700"
+                                                style={{ height: `${viewsHeight}%` }}
+                                            />
+                                            <span
+                                                className="w-[42%] min-w-[2px] rounded-t-sm bg-cyan-400 transition-[height] duration-500 group-hover:bg-cyan-500"
+                                                style={{ height: `${visitorsHeight}%` }}
+                                            />
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                            <div className="mt-2 flex justify-between text-[10px] font-medium text-slate-400">
+                                <span>{analytics?.daily[0] ? formatDate(analytics.daily[0].date) : ''}</span>
+                                <span>{analytics?.daily[14] ? formatDate(analytics.daily[14].date) : ''}</span>
+                                <span>{analytics?.daily[29] ? formatDate(analytics.daily[29].date) : ''}</span>
+                            </div>
+                            <p className="mt-4 text-[11px] leading-5 text-slate-400">
+                                Sesi unik dijumlahkan per hari, sehingga sesi dari orang yang sama pada
+                                hari berbeda dapat terhitung kembali.
+                            </p>
+                        </div>
+                    )}
+                </section>
+            </div>
+        </main>
+    );
+}
+
 function AdminApp() {
     const resetContext = useMemo(() => getResetContext(), []);
+    const isAnalyticsPage = window.location.pathname.replace(/\/$/, '') === '/dsm-admin/insights';
     const [authView, setAuthView] = useState(resetContext ? 'reset' : 'login');
     const [checkingSession, setCheckingSession] = useState(true);
     const [authenticated, setAuthenticated] = useState(false);
@@ -2946,6 +3186,34 @@ function AdminApp() {
         };
     }, []);
 
+    useEffect(() => {
+        if (!authenticated || isAnalyticsPage) return undefined;
+
+        const handleAdminShortcut = (event) => {
+            const target = event.target;
+            const isTypingTarget =
+                target instanceof HTMLElement &&
+                (target.isContentEditable || target.closest('input, textarea, select, [contenteditable="true"]'));
+
+            if (
+                isTypingTarget ||
+                !event.ctrlKey ||
+                !event.shiftKey ||
+                event.altKey ||
+                event.metaKey ||
+                event.key.toLowerCase() !== 'y'
+            ) {
+                return;
+            }
+
+            event.preventDefault();
+            window.location.assign('/dsm-admin/insights');
+        };
+
+        window.addEventListener('keydown', handleAdminShortcut);
+        return () => window.removeEventListener('keydown', handleAdminShortcut);
+    }, [authenticated, isAnalyticsPage]);
+
     const broadcastCatalogUpdate = () => {
         try {
             window.localStorage.setItem('dsm-products-updated', `${Date.now()}-${Math.random()}`);
@@ -2963,7 +3231,7 @@ function AdminApp() {
     };
 
     useEffect(() => {
-        if (!authenticated) return undefined;
+        if (!authenticated || isAnalyticsPage) return undefined;
 
         let cancelled = false;
         axios
@@ -2988,7 +3256,7 @@ function AdminApp() {
         return () => {
             cancelled = true;
         };
-    }, [authenticated]);
+    }, [authenticated, isAnalyticsPage]);
 
     useEffect(() => {
         if (!toast) return undefined;
@@ -3202,6 +3470,10 @@ function AdminApp() {
                 error={loginError}
             />
         );
+    }
+
+    if (isAnalyticsPage) {
+        return <AdminAnalyticsDashboard />;
     }
 
     return (
