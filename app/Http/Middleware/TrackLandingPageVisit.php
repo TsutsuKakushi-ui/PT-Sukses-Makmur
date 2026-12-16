@@ -40,8 +40,8 @@ class TrackLandingPageVisit
             ]],
             ['visit_date'],
             [
-                'page_views' => DB::raw('page_views + 1'),
-                'unique_visitors' => DB::raw('unique_visitors + '.$uniqueIncrement),
+                'page_views' => DB::raw('landing_page_daily_stats.page_views + 1'),
+                'unique_visitors' => DB::raw('landing_page_daily_stats.unique_visitors + '.$uniqueIncrement),
                 'updated_at' => $now,
             ]
         );
