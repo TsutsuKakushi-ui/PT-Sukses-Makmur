@@ -91,6 +91,88 @@ class ProductApiTest extends TestCase
             ->assertJsonFragment(['name' => 'Glepung Cakra']);
     }
 
+    public function test_public_catalog_handles_multiword_spacing_typos_and_wildcards_reliably(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        // Multi-word AND matching: "thinwall 750ml" matches Thinwall 750ml, not unrelated plastic bags
+        $thinwall = $this->getJson('/api/products?search='.urlencode('thinwall 750ml'))
+            ->assertOk()
+            ->json('data');
+        $this->assertCount(1, $thinwall);
+        $this->assertSame('Thinwall Rectangle 750ml (Isi 25 Pcs)', $thinwall[0]['name']);
+
+        // "dus kue" should match Dus Kue, NOT Kantong Plastik HD whose description happens to contain "dus" and "box"
+        $dusKue = $this->getJson('/api/products?search='.urlencode('dus kue'))
+            ->assertOk()
+            ->json('data');
+        $this->assertCount(1, $dusKue);
+        $this->assertSame('Dus Kue / Bakery Box 22x22cm Putih Ivory', $dusKue[0]['name']);
+
+        // Spacing normalization ("blueband" -> "Blue Band", "750 ml" -> "750ml", "paperbowl" -> "Paper Bowl", "24 x 40" -> "24x40")
+        $this->getJson('/api/products?search=blueband')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Margarin Serbaguna Blue Band Master 15kg']);
+
+        $this->getJson('/api/products?search='.urlencode('750 ml'))
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Thinwall Rectangle 750ml (Isi 25 Pcs)']);
+
+        $this->getJson('/api/products?search=paperbowl')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Paper Bowl 650ml + Tutup (Isi 25 Pcs)']);
+
+        $this->getJson('/api/products?search='.urlencode('24 x 40'))
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Kantong Plastik HD Takeaway Lipat 24x40']);
+
+        // Typo tolerance against product words outside the static lexicon
+        $this->getJson('/api/products?search=rectangel')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Thinwall Rectangle 750ml (Isi 25 Pcs)']);
+
+        $this->getJson('/api/products?search=compund')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Cokelat Batang Dark Compound 1kg']);
+
+        // No false-positive mid-word expansion ("es teh" matches Gelas Cup PP, not Lunch Box with "rembes"; "ro" does not match Lunch Box)
+        $esTehNames = collect($this->getJson('/api/products?search='.urlencode('es teh'))->assertOk()->json('data'))->pluck('name');
+        $this->assertTrue($esTehNames->contains('Gelas Cup PP 16oz + Tutup Datar (Isi 50 Pcs)'));
+        $this->assertFalse($esTehNames->contains('Lunch Box Paper Kraft M Laminasi (Isi 50 Pcs)'));
+
+        $roNames = collect($this->getJson('/api/products?search=ro')->assertOk()->json('data'))->pluck('name');
+        $this->assertFalse($roNames->contains('Lunch Box Paper Kraft M Laminasi (Isi 50 Pcs)'));
+
+        // Single-char & LIKE wildcard safety: "z" or "%" must not return all products
+        $this->assertCount(0, $this->getJson('/api/products?search=zzzzzz')->assertOk()->json('data'));
+        $this->assertCount(0, $this->getJson('/api/products?search='.urlencode('%'))->assertOk()->json('data'));
+
+        // Searching within a mismatched category reports total matches across all categories
+        $narrow = $this->getJson('/api/products?category='.urlencode('Kemasan Plastik').'&search=Kraft')
+            ->assertOk();
+        $this->assertCount(0, $narrow->json('data'));
+        $this->assertGreaterThan(0, $narrow->json('meta.search_all_categories_total'));
+    }
+
+    public function test_authenticated_admin_preview_landing_page_can_also_search_products(): void
+    {
+        $this->seed(ProductSeeder::class);
+        $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+
+        $previewResponse = $this->actingAs($admin)->get('/dsm-admin/preview');
+        $previewResponse->assertRedirect();
+
+        $this->actingAs($admin)
+            ->get($previewResponse->headers->get('Location'))
+            ->assertOk()
+            ->assertSee('name="dsm-admin-authenticated" content="1"', false);
+
+        $this->actingAs($admin)
+            ->getJson('/api/products?search=Cakra')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Tepung Terigu Protein Tinggi Cakra Kembar 25kg']);
+    }
+
     public function test_product_detail_does_not_expose_pricing_fields(): void
     {
         $this->seed(ProductSeeder::class);

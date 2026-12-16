@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
@@ -9,8 +9,10 @@ import {
     Eye,
     Layers,
     LayoutGrid,
+    Loader2,
     MessageCircle,
     Package,
+    RefreshCw,
     Search,
     SlidersHorizontal,
     Sparkles,
@@ -252,7 +254,8 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [sort, setSort] = useState('featured');
-    const [loading, setLoading] = useState(true);
+    const [initialLoading, setInitialLoading] = useState(true);
+    const [isFetching, setIsFetching] = useState(false);
     const [error, setError] = useState('');
     const [activeProduct, setActiveProduct] = useState(null);
     const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
@@ -262,6 +265,10 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
     const [categoryScrollState, setCategoryScrollState] = useState({ start: false, end: false, overflows: false });
     const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
     const categoryScrollerRef = useRef(null);
+    const searchInputRef = useRef(null);
+    const debounceTimerRef = useRef(null);
+    const requestSeqRef = useRef(0);
+    const abortControllerRef = useRef(null);
     const reducedMotion = usePrefersReducedMotion();
     const categoryTabs = useMemo(
         () => ['Semua', ...(meta.categories || FALLBACK_CATEGORIES)],
@@ -356,45 +363,75 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
         };
     }, [activeProduct, imagePreviewOpen]);
 
+    const fetchProducts = useCallback(async () => {
+        abortControllerRef.current?.abort();
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+        const requestId = ++requestSeqRef.current;
+
+        setIsFetching(true);
+        setError('');
+
+        try {
+            const params = { sort };
+            if (debouncedSearch) {
+                params.search = debouncedSearch;
+            }
+            if (selectedCategory && selectedCategory !== 'Semua') {
+                params.category = selectedCategory;
+            }
+
+            const response = await axios.get('/api/products', {
+                params,
+                signal: controller.signal,
+            });
+
+            if (requestId === requestSeqRef.current) {
+                setProducts(response.data?.data ?? []);
+                setMeta(response.data?.meta ?? { total: 0, published_total: 0, category_counts: {} });
+            }
+        } catch (err) {
+            if (axios.isCancel(err) || err?.code === 'ERR_CANCELED' || err?.name === 'AbortError') {
+                return;
+            }
+            if (requestId === requestSeqRef.current) {
+                setError('Gagal memuat katalog produk dari server. Silakan coba beberapa saat lagi.');
+            }
+        } finally {
+            if (requestId === requestSeqRef.current) {
+                setInitialLoading(false);
+                setIsFetching(false);
+            }
+        }
+    }, [debouncedSearch, selectedCategory, sort]);
+
     useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedSearch(search.trim());
-        }, 250);
-        return () => clearTimeout(timer);
+        if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current);
+            debounceTimerRef.current = null;
+        }
+
+        const trimmed = search.trim();
+        if (trimmed === '') {
+            setDebouncedSearch('');
+            return undefined;
+        }
+
+        debounceTimerRef.current = setTimeout(() => {
+            debounceTimerRef.current = null;
+            setDebouncedSearch(trimmed);
+        }, 220);
+
+        return () => {
+            if (debounceTimerRef.current) {
+                clearTimeout(debounceTimerRef.current);
+                debounceTimerRef.current = null;
+            }
+        };
     }, [search]);
 
     useEffect(() => {
-        let cancelled = false;
-        let latestRequest = 0;
-
-        async function fetchProducts() {
-            const requestId = ++latestRequest;
-            setLoading(true);
-            setError('');
-            try {
-                const params = { sort };
-                if (debouncedSearch) {
-                    params.search = debouncedSearch;
-                }
-                if (selectedCategory && selectedCategory !== 'Semua') {
-                    params.category = selectedCategory;
-                }
-
-                const response = await axios.get('/api/products', { params });
-                if (!cancelled && requestId === latestRequest) {
-                    setProducts(response.data?.data ?? []);
-                    setMeta(response.data?.meta ?? { total: 0, published_total: 0, category_counts: {} });
-                }
-            } catch {
-                if (!cancelled && requestId === latestRequest) {
-                    setError('Gagal memuat katalog produk dari server. Silakan coba beberapa saat lagi.');
-                }
-            } finally {
-                if (!cancelled && requestId === latestRequest) {
-                    setLoading(false);
-                }
-            }
-        }
+        fetchProducts();
 
         const refreshAfterAdminChange = (event) => {
             if (event.key === 'dsm-products-updated') {
@@ -402,17 +439,46 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
             }
         };
 
-        fetchProducts();
         window.addEventListener('storage', refreshAfterAdminChange);
         return () => {
-            cancelled = true;
+            abortControllerRef.current?.abort();
             window.removeEventListener('storage', refreshAfterAdminChange);
         };
-    }, [debouncedSearch, selectedCategory, sort]);
+    }, [fetchProducts]);
 
     useEffect(() => {
         setVisibleCount(INITIAL_VISIBLE_COUNT);
     }, [debouncedSearch, selectedCategory, sort]);
+
+    const clearSearch = () => {
+        if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current);
+            debounceTimerRef.current = null;
+        }
+        setSearch('');
+        setDebouncedSearch('');
+        searchInputRef.current?.focus();
+    };
+
+    const resetAllFilters = () => {
+        if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current);
+            debounceTimerRef.current = null;
+        }
+        setSort('featured');
+        setSearch('');
+        setDebouncedSearch('');
+        onSelectCategory('Semua');
+    };
+
+    const handleSearchSubmit = (event) => {
+        event.preventDefault();
+        if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current);
+            debounceTimerRef.current = null;
+        }
+        setDebouncedSearch(search.trim());
+    };
 
     const featuredCount = useMemo(
         () => products.filter((item) => item.is_featured).length,
@@ -455,11 +521,26 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm text-slate-600 bg-gradient-to-r from-white/95 to-[#EFF6FF]/90 border border-blue-200/70 rounded-xl sm:rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 self-start lg:self-auto shadow-2xs">
-                            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#2563EB] shrink-0" />
+                        <div
+                            aria-live="polite"
+                            className="flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm text-slate-600 bg-gradient-to-r from-white/95 to-[#EFF6FF]/90 border border-blue-200/70 rounded-xl sm:rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 self-start lg:self-auto shadow-2xs"
+                        >
+                            {isFetching && !initialLoading ? (
+                                <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#2563EB] shrink-0 animate-spin" />
+                            ) : (
+                                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#2563EB] shrink-0" />
+                            )}
                             <span>
                                 Menampilkan <strong className="text-[#081633]">{products.length}</strong> produk
-                                {featuredCount > 0 ? ` (${featuredCount} unggulan)` : ''}
+                                {debouncedSearch ? (
+                                    <>
+                                        {' '}untuk “<strong className="text-[#081633]">{debouncedSearch}</strong>”
+                                    </>
+                                ) : featuredCount > 0 ? (
+                                    ` (${featuredCount} unggulan)`
+                                ) : (
+                                    ''
+                                )}
                             </span>
                         </div>
                     </motion.div>
@@ -474,27 +555,46 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                     >
                         <div className="flex flex-col gap-2.5">
                             <div className="flex items-center gap-2">
-                                <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3 transition focus-within:border-[#2563EB]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2563EB]/15 sm:h-11">
-                                    <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                                <form
+                                    role="search"
+                                    onSubmit={handleSearchSubmit}
+                                    className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3 transition focus-within:border-[#2563EB]/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2563EB]/15 sm:h-11"
+                                >
+                                    {isFetching && !initialLoading ? (
+                                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#2563EB]" />
+                                    ) : (
+                                        <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                                    )}
                                     <input
+                                        ref={searchInputRef}
                                         type="text"
+                                        inputMode="search"
+                                        enterKeyHint="search"
+                                        autoComplete="off"
                                         value={search}
                                         onChange={(event) => setSearch(event.target.value)}
-                                        placeholder="Cari nama, ukuran, atau kebutuhan..."
-                                        aria-label="Cari produk berdasarkan nama atau kebutuhan"
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Escape' && search) {
+                                                event.preventDefault();
+                                                event.stopPropagation();
+                                                clearSearch();
+                                            }
+                                        }}
+                                        placeholder="Cari nama produk, ukuran (750ml), atau istilah..."
+                                        aria-label="Cari produk berdasarkan nama, ukuran, atau kebutuhan"
                                         className="h-full min-w-0 flex-1 bg-transparent text-xs text-[#081633] placeholder:text-slate-400 focus:outline-none sm:text-sm"
                                     />
                                     {search && (
                                         <button
                                             type="button"
-                                            onClick={() => setSearch('')}
+                                            onClick={clearSearch}
                                             aria-label="Hapus pencarian"
                                             className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                                         >
                                             <X className="h-3.5 w-3.5" />
                                         </button>
                                     )}
-                                </div>
+                                </form>
 
                                 <button
                                     type="button"
@@ -698,14 +798,10 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                             ))}
                                         </div>
 
-                                        {(activeFilterCount > 0 || search) && (
+                                        {(activeFilterCount > 0 || search || selectedCategory !== 'Semua') && (
                                             <button
                                                 type="button"
-                                                onClick={() => {
-                                                    setSort('featured');
-                                                    setSearch('');
-                                                    onSelectCategory('Semua');
-                                                }}
+                                                onClick={resetAllFilters}
                                                 className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-rose-600 transition cursor-pointer"
                                             >
                                                 Reset
@@ -718,13 +814,22 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                     </motion.div>
 
                     {/* Content States */}
+                    <div id="katalog-pertama" className="scroll-mt-24">
                     {error && (
-                        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
-                            {error}
+                        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
+                            <span>{error}</span>
+                            <button
+                                type="button"
+                                onClick={fetchProducts}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                            >
+                                <RefreshCw className="h-3.5 w-3.5" />
+                                <span>Muat ulang</span>
+                            </button>
                         </div>
                     )}
 
-                    {loading ? (
+                    {initialLoading ? (
                         <motion.div
                             initial={reducedMotion ? false : { opacity: 0 }}
                             animate={{ opacity: 1 }}
@@ -744,39 +849,52 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                 </div>
                             ))}
                         </motion.div>
-                    ) : products.length === 0 ? (
+                    ) : products.length === 0 && !error ? (
                         <motion.div
                             initial={reducedMotion ? false : { opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.3, ease: DSM_EASE }}
-                            className="text-center py-16 px-4 rounded-3xl border border-dashed border-slate-200 bg-slate-50/50"
+                            className="text-center py-14 px-4 rounded-3xl border border-dashed border-slate-200 bg-slate-50/50"
                         >
                             <Package className="w-10 h-10 text-slate-400 mx-auto mb-3" />
                             <h3 className="text-lg font-bold text-[#081633]">
-                                Produk tidak ditemukan
+                                {debouncedSearch && selectedCategory !== 'Semua' && (meta.search_all_categories_total ?? 0) > 0
+                                    ? `Tidak ada “${debouncedSearch}” di kategori ${selectedCategory}`
+                                    : debouncedSearch
+                                      ? `Produk “${debouncedSearch}” tidak ditemukan`
+                                      : 'Produk tidak ditemukan'}
                             </h3>
-                            <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
-                                Coba ubah kata kunci pencarian atau pilih kategori lain untuk melihat katalog kami.
+                            <p className="mt-1.5 text-sm text-slate-500 max-w-md mx-auto">
+                                {debouncedSearch && selectedCategory !== 'Semua' && (meta.search_all_categories_total ?? 0) > 0
+                                    ? `Ditemukan ${meta.search_all_categories_total} produk yang cocok jika mencari di semua kategori.`
+                                    : 'Coba ubah kata kunci pencarian atau pilih kategori lain untuk melihat katalog kami.'}
                             </p>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSearch('');
-                                    setSort('featured');
-                                    onSelectCategory('Semua');
-                                }}
-                                className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#081633] text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
-                            >
-                                Reset Filter
-                            </button>
+                            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                                {debouncedSearch && selectedCategory !== 'Semua' && (meta.search_all_categories_total ?? 0) > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onSelectCategory('Semua')}
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                                    >
+                                        Cari di Semua Kategori ({meta.search_all_categories_total})
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={resetAllFilters}
+                                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#081633] text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+                                >
+                                    Reset Filter
+                                </button>
+                            </div>
                         </motion.div>
-                    ) : (
-                        <div id="katalog-pertama" className="scroll-mt-24">
-                            <motion.div
-                                layout
-                                className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5"
+                    ) : products.length > 0 ? (
+                        <div>
+                            <div
+                                className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5 transition-opacity duration-150 ${
+                                    isFetching ? 'opacity-65' : 'opacity-100'
+                                }`}
                             >
-                                <AnimatePresence mode="popLayout">
                                     {visibleProducts.map((product, idx) => {
                                         const visual = getCategoryVisual(product.category);
                                         const CategoryIcon = visual.Icon;
@@ -784,17 +902,14 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
 
                                         return (
                                             <motion.article
-                                                layout
                                                 key={product.id}
                                                 onClick={(event) => openProductDetail(product, event)}
-                                                initial={reducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
-                                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                                exit={{ opacity: 0, scale: 0.96 }}
+                                                initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                                                animate={{ opacity: 1, y: 0 }}
                                                 transition={{
-                                                    duration: 0.3,
-                                                    delay: reducedMotion ? 0 : Math.min((idx % 4) * 0.04, 0.16),
+                                                    duration: 0.24,
+                                                    delay: reducedMotion ? 0 : Math.min((idx % 4) * 0.03, 0.12),
                                                     ease: DSM_EASE,
-                                                    layout: { duration: 0.28, ease: DSM_EASE },
                                                 }}
                                                 className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200/85 bg-white shadow-xs transition hover:border-blue-300/80 hover:shadow-md sm:rounded-2xl"
                                             >
@@ -856,8 +971,7 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                             </motion.article>
                                         );
                                     })}
-                                </AnimatePresence>
-                            </motion.div>
+                            </div>
 
                             {/* Pagination / Expand Controls (tidak menjebak scroll halaman) */}
                             {(remainingCount > 0 || visibleCount > INITIAL_VISIBLE_COUNT) && (
@@ -885,7 +999,8 @@ export default function CatalogSection({ selectedCategory, onSelectCategory }) {
                                 </div>
                             )}
                         </div>
-                    )}
+                    ) : null}
+                    </div>
                 </div>
             </div>
 

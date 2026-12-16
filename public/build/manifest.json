@@ -10,8 +10,8 @@
       "_vendor-motion-Cz7R3DLL.js"
     ]
   },
-  "_x-DD9uUqxU.js": {
-    "file": "assets/x-DD9uUqxU.js",
+  "_x-CNFUCxMH.js": {
+    "file": "assets/x-CNFUCxMH.js",
     "name": "x",
     "imports": [
       "_vendor-motion-Cz7R3DLL.js",
@@ -19,7 +19,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CYYoo0Ei.css",
+    "file": "assets/app-Cm-IePje.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -28,24 +28,24 @@
     ]
   },
   "resources/js/admin.jsx": {
-    "file": "assets/admin-DhtpNPzD.js",
+    "file": "assets/admin-UJegPtpP.js",
     "name": "admin",
     "src": "resources/js/admin.jsx",
     "isEntry": true,
     "imports": [
       "_vendor-motion-Cz7R3DLL.js",
-      "_x-DD9uUqxU.js",
+      "_x-CNFUCxMH.js",
       "_vendor-react-C3pm1c15.js"
     ]
   },
   "resources/js/main.jsx": {
-    "file": "assets/main-BfI61woq.js",
+    "file": "assets/main-CKxLxnNY.js",
     "name": "main",
     "src": "resources/js/main.jsx",
     "isEntry": true,
     "imports": [
       "_vendor-motion-Cz7R3DLL.js",
-      "_x-DD9uUqxU.js",
+      "_x-CNFUCxMH.js",
       "_vendor-react-C3pm1c15.js"
     ]
   }

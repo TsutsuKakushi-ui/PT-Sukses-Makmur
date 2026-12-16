@@ -10,6 +10,14 @@ use Illuminate\Support\Str;
 class MultilingualLexicon
 {
     /**
+     * Connector words that can be ignored in multi-word AND matching when other terms exist.
+     */
+    private const QUERY_CONNECTORS = [
+        'dan', 'atau', 'yang', 'untuk', 'dari', 'dengan', 'di', 'ke', 'yg', 'utk', 'dgn',
+        'the', 'and', 'for', 'with',
+    ];
+
+    /**
      * Built-in stopwords that should never be learned as category terms.
      */
     private const STOPWORDS = [
@@ -944,80 +952,173 @@ class MultilingualLexicon
      */
     public static function expandSearchTerms(string $query): array
     {
-        $normalized = self::normalizeText($query);
-        if ($normalized === '') {
+        $analysis = self::buildSearchTokenGroups($query);
+        if ($analysis['normalized'] === '') {
             return [];
         }
 
-        $terms = [trim($query), $normalized];
-        $entries = self::allEntries();
-        $modifiers = self::modifierEntries();
+        $terms = [
+            trim($query),
+            $analysis['normalized'],
+            ...$analysis['phrase_synonyms'],
+        ];
 
-        $tokens = self::tokenize($query);
-        foreach ($tokens as $token) {
-            if (strlen($token) >= 2) {
-                $terms[] = $token;
-            }
-        }
-
-        // Direct match in lexicon entries
-        foreach ($entries as $lexTerm => $entry) {
-            $lexMeaning = self::normalizeText($entry['meaning']);
-            $matches = $lexTerm === $normalized
-                || in_array($lexTerm, $tokens, true)
-                || str_contains($lexMeaning, $normalized)
-                || self::containsWord($normalized, $lexTerm);
-
-            if (! $matches) {
-                foreach ($entry['synonyms'] as $synonym) {
-                    if (self::normalizeText($synonym) === $normalized || in_array(self::normalizeText($synonym), $tokens, true)) {
-                        $matches = true;
-                        break;
-                    }
-                }
-            }
-
-            if ($matches) {
-                $terms[] = $lexTerm;
-                $terms[] = $entry['meaning'];
-                foreach ($entry['synonyms'] as $synonym) {
-                    $terms[] = $synonym;
-                }
-            }
-        }
-
-        foreach ($modifiers as $modTerm => $mod) {
-            if ($modTerm === $normalized || in_array($modTerm, $tokens, true) || self::normalizeText($mod['meaning']) === $normalized) {
-                $terms[] = $modTerm;
-                $terms[] = $mod['meaning'];
-                foreach ($mod['synonyms'] ?? [] as $synonym) {
-                    $terms[] = $synonym;
-                }
-            }
-        }
-
-        foreach ($tokens as $token) {
-            if (strlen($token) < 5) {
-                continue;
-            }
-
-            foreach ($entries as $lexTerm => $entry) {
-                if (
-                    str_contains($lexTerm, ' ')
-                    || abs(strlen($lexTerm) - strlen($token)) > 1
-                    || levenshtein($token, $lexTerm) > 1
-                ) {
-                    continue;
-                }
-
-                $terms[] = $lexTerm;
-                $terms[] = $entry['meaning'];
-                array_push($terms, ...$entry['synonyms']);
-                break;
-            }
+        foreach ($analysis['groups'] as $group) {
+            $terms[] = $group['token'];
+            array_push($terms, ...$group['synonyms']);
         }
 
         return array_values(array_unique(array_filter(array_map('trim', $terms))));
+    }
+
+    /**
+     * Build structured token groups with per-token synonyms and typo expansions
+     * for accurate multi-word AND matching and relevance ranking.
+     *
+     * @return array{
+     *     normalized: string,
+     *     compact: string,
+     *     phrase_synonyms: array<int, string>,
+     *     groups: array<int, array{token: string, synonyms: array<int, string>}>
+     * }
+     */
+    public static function buildSearchTokenGroups(string $query): array
+    {
+        $normalized = self::normalizeText($query);
+        if ($normalized === '') {
+            return [
+                'normalized' => '',
+                'compact' => '',
+                'phrase_synonyms' => [],
+                'groups' => [],
+            ];
+        }
+
+        $compact = str_replace(' ', '', $normalized);
+        $entries = self::allEntries();
+        $modifiers = self::modifierEntries();
+        $rawTokens = self::tokenize($query);
+
+        $meaningfulTokens = array_values(array_filter(
+            $rawTokens,
+            static fn (string $token): bool => ! in_array($token, self::QUERY_CONNECTORS, true)
+        ));
+        if ($meaningfulTokens === []) {
+            $meaningfulTokens = $rawTokens;
+        }
+
+        $phraseSynonyms = [];
+        foreach ($entries as $lexTerm => $entry) {
+            $normTerm = self::normalizeText($lexTerm);
+            $normMeaning = self::normalizeText($entry['meaning']);
+            $compactTerm = str_replace(' ', '', $normTerm);
+            $normSynonyms = array_values(array_filter(array_map(
+                static fn (string $syn): string => self::normalizeText($syn),
+                $entry['synonyms']
+            )));
+
+            $phraseMatch = $normTerm === $normalized
+                || ($compact !== '' && $compactTerm === $compact)
+                || $normMeaning === $normalized
+                || in_array($normalized, $normSynonyms, true);
+
+            if (! $phraseMatch && str_contains($normTerm, ' ') && self::containsWord($normalized, $normTerm)) {
+                $phraseMatch = true;
+            }
+
+            if ($phraseMatch) {
+                array_push($phraseSynonyms, $normTerm, $normMeaning, ...$normSynonyms);
+            }
+        }
+
+        $groups = [];
+        foreach ($meaningfulTokens as $token) {
+            $synonyms = [];
+
+            foreach ($entries as $lexTerm => $entry) {
+                $normTerm = self::normalizeText($lexTerm);
+                $normMeaning = self::normalizeText($entry['meaning']);
+                $compactTerm = str_replace(' ', '', $normTerm);
+                $normSynonyms = array_values(array_filter(array_map(
+                    static fn (string $syn): string => self::normalizeText($syn),
+                    $entry['synonyms']
+                )));
+
+                $matchesToken = $normTerm === $token
+                    || ($compactTerm !== '' && $compactTerm === $token)
+                    || $normMeaning === $token
+                    || in_array($token, $normSynonyms, true);
+
+                if (! $matchesToken && strlen($token) >= 5) {
+                    $maxDist = strlen($token) >= 8 ? 2 : 1;
+                    $candidates = array_merge([$normTerm], $normSynonyms);
+                    foreach ($candidates as $candidate) {
+                        if ($candidate === '' || str_contains($candidate, ' ') || strlen($candidate) < 4) {
+                            continue;
+                        }
+                        if (
+                            abs(strlen($candidate) - strlen($token)) <= $maxDist
+                            && levenshtein($token, $candidate) <= $maxDist
+                        ) {
+                            $matchesToken = true;
+                            break;
+                        }
+                    }
+                }
+
+                if ($matchesToken) {
+                    $synonyms[] = $normTerm;
+                    $synonyms[] = $normMeaning;
+                    array_push($synonyms, ...$normSynonyms);
+                }
+            }
+
+            foreach ($modifiers as $modTerm => $mod) {
+                $normModTerm = self::normalizeText($modTerm);
+                $normModMeaning = self::normalizeText($mod['meaning']);
+                $normModSynonyms = array_values(array_filter(array_map(
+                    static fn (string $syn): string => self::normalizeText($syn),
+                    $mod['synonyms'] ?? []
+                )));
+
+                $matchesMod = $normModTerm === $token
+                    || $normModMeaning === $token
+                    || in_array($token, $normModSynonyms, true);
+
+                if (! $matchesMod && strlen($token) >= 5 && strlen($normModTerm) >= 4) {
+                    $maxDist = strlen($token) >= 8 ? 2 : 1;
+                    if (
+                        abs(strlen($normModTerm) - strlen($token)) <= $maxDist
+                        && levenshtein($token, $normModTerm) <= $maxDist
+                    ) {
+                        $matchesMod = true;
+                    }
+                }
+
+                if ($matchesMod) {
+                    $synonyms[] = $normModTerm;
+                    $synonyms[] = $normModMeaning;
+                    array_push($synonyms, ...$normModSynonyms);
+                }
+            }
+
+            $synonyms = array_values(array_unique(array_filter(
+                $synonyms,
+                static fn (string $syn): bool => $syn !== '' && $syn !== $token
+            )));
+
+            $groups[] = [
+                'token' => $token,
+                'synonyms' => $synonyms,
+            ];
+        }
+
+        return [
+            'normalized' => $normalized,
+            'compact' => $compact,
+            'phrase_synonyms' => array_values(array_unique(array_filter($phraseSynonyms))),
+            'groups' => $groups,
+        ];
     }
 
     /**
